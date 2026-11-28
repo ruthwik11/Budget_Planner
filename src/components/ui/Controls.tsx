@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { EmptyArt, artFor, type ArtKind } from './EmptyArt';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { EASE } from '@/constants/motion';
@@ -244,12 +245,16 @@ export function Kbd({ children }: { children: ReactNode }) {
   );
 }
 
-export function Empty({ icon, title, body, action }: { icon?: ReactNode; title: string; body?: ReactNode; action?: ReactNode }) {
+/** Empty state: a self-drawing line illustration (picked from the title), with the icon stamped on it. */
+export function Empty({ icon, title, body, action, art }: { icon?: ReactNode; title: string; body?: ReactNode; action?: ReactNode; art?: ArtKind }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-      {icon && <div className="grid size-11 place-items-center rounded-[12px] border border-line bg-surface-2 text-fg-3">{icon}</div>}
+    <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+      <div className="relative">
+        <EmptyArt kind={art ?? artFor(title)} />
+        {icon && <div className="absolute -right-1 top-1 grid size-8 rotate-6 place-items-center rounded-[10px] border border-line-strong bg-surface text-fg-2 shadow-sm">{icon}</div>}
+      </div>
       <div>
-        <p className="font-medium">{title}</p>
+        <p className="font-serif text-[22px] leading-tight tracking-[-0.01em]">{title}</p>
         {body && <p className="mx-auto mt-1 max-w-sm text-sm text-fg-3">{body}</p>}
       </div>
       {action}

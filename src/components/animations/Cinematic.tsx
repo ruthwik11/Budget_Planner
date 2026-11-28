@@ -8,15 +8,14 @@ import { usePrefs } from '@/store/prefs';
 import { EASE } from '@/constants/motion';
 import { Wordmark } from '@/components/layout/Wordmark';
 
-// ───────────────────────── Curtain intro ─────────────────────────
+// ───────────────────────── Preloader ─────────────────────────
 
 /**
- * Original take on TTM's intro (§2.1): an ink panel carrying the wordmark, trailed by
- * three thin hems in category colours, each with a curved SVG lower edge. The stack
- * wipes upward on a steep in-out curve, revealing the app beneath. The curve flattens
- * during the wipe so the hem appears to "snap taut".
+ * Boot preloader, once per session: a giant serif counter runs 000 → 100 while the wave glyph
+ * draws and a hairline fills; then the stage splits horizontally, the halves sliding apart to
+ * reveal the app (or the login screen) underneath.
  */
-export function CurtainIntro({ onDone }: { onDone: () => void }) {
+export function Preloader({ onDone }: { onDone: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const done = useRef(onDone);
   done.current = onDone;
@@ -26,45 +25,76 @@ export function CurtainIntro({ onDone }: { onDone: () => void }) {
       done.current();
       return;
     }
+    // never let the curtain trap the app if frames are throttled (background tab)
+    const bail = setTimeout(() => done.current(), 6000);
     const ctx = gsap.context(() => {
-      const layers = gsap.utils.toArray<HTMLElement>('[data-layer]');
-      const curves = gsap.utils.toArray<SVGPathElement>('[data-curve]');
+      const count = root.current!.querySelectorAll<HTMLElement>('[data-count]');
+      const o = { v: 0 };
       const tl = gsap.timeline({ onComplete: () => done.current() });
-      tl.from('[data-mark]', { yPercent: 120, duration: 0.8, ease: 'power3.out' })
-        .from('[data-tag]', { opacity: 0, y: 8, duration: 0.5, ease: 'power2.out' }, '-=0.45')
-        .to('[data-mark], [data-tag]', { yPercent: -60, opacity: 0, duration: 0.45, ease: 'power2.in' }, '+=0.35')
-        // ink panel (last in DOM) leaves first; the hems trail it like a striped edge
-        .to(layers, { yPercent: -100, duration: 1.05, ease: 'power4.inOut', stagger: { each: 0.075, from: 'end' } }, '-=0.15')
-        .to(curves, { attr: { d: 'M0 0 H1440 V0 Q720 0 0 0 Z' }, duration: 0.9, ease: 'power2.inOut', stagger: { each: 0.075, from: 'end' } }, '<0.1');
+      tl.from('[data-pre-mark]', { yPercent: 110, duration: 0.8, ease: 'expo.out' })
+        .from('[data-pre-meta]', { opacity: 0, y: 10, duration: 0.5, stagger: 0.08 }, 0.15)
+        .to(
+          o,
+          {
+            v: 100,
+            duration: 1.7,
+            ease: 'power2.inOut',
+            onUpdate: () => {
+              const t = String(Math.round(o.v)).padStart(3, '0');
+              count.forEach((el) => (el.textContent = t));
+            },
+          },
+          0.1,
+        )
+        .fromTo('[data-pre-bar]', { scaleX: 0 }, { scaleX: 1, duration: 1.7, ease: 'power2.inOut' }, 0.1)
+        .to('[data-pre-mark], [data-pre-meta]', { yPercent: -120, opacity: 0, duration: 0.45, ease: 'power3.in', stagger: 0.03 }, '+=0.15')
+        .to('[data-pre-num]', { yPercent: 30, opacity: 0, duration: 0.5, ease: 'power3.in' }, '<')
+        .to('[data-half="top"]', { yPercent: -100, duration: 1, ease: 'expo.inOut' }, '-=0.1')
+        .to('[data-half="bottom"]', { yPercent: 100, duration: 1, ease: 'expo.inOut' }, '<');
     }, root);
-    return () => ctx.revert();
+    return () => {
+      clearTimeout(bail);
+      ctx.revert();
+    };
   }, []);
 
-  // Front-to-back: ink panel is on top, coloured hems trail beneath it.
-  const hems = ['#2f6f7e', '#e0a93b', '#ffebaf'];
-  return (
-    <div ref={root} className="pointer-events-none fixed inset-0 z-[200]" aria-hidden>
-      {hems.map((c, i) => (
-        <div key={c} data-layer className="absolute inset-0" style={{ zIndex: i, background: c, top: 0, bottom: `-${(3 - i) * 14}px` }}>
-          <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="absolute left-0 top-full h-[9vh] w-full">
-            <path data-curve d="M0 0 H1440 V0 Q720 120 0 0 Z" fill={c} />
-          </svg>
-        </div>
-      ))}
-      <div data-layer className="absolute inset-0 z-10 grid place-items-center bg-[#4c9db0]" style={{ ['--accent' as string]: '#ffebaf', ['--accent-ink' as string]: '#4c9db0' }}>
-        <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="absolute left-0 top-full h-[9vh] w-full">
-          <path data-curve d="M0 0 H1440 V0 Q720 120 0 0 Z" fill="#4c9db0" />
-        </svg>
-        <div className="flex flex-col items-center gap-4 overflow-hidden text-[#ffebaf]">
-          <div className="overflow-hidden pb-1">
-            <div data-mark>
-              <Wordmark size={56} />
-            </div>
+  // Each half carries a copy of the stage, clipped to its half, so the split cuts through the art.
+  const stage = (
+    <div className="absolute inset-0 h-dvh">
+      <div className="absolute inset-0 grid place-items-center">
+        <div className="overflow-hidden pb-2">
+          <div data-pre-mark>
+            <Wordmark size={64} live />
           </div>
-          <p data-tag className="label-mono !text-[#ffebaf]/80">
-            money, in rhythm
-          </p>
         </div>
+      </div>
+      <div className="absolute inset-x-6 top-6 flex justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#ffebaf]/60 md:inset-x-10 md:top-8">
+        <span data-pre-meta>Cadence · ledger</span>
+        <span data-pre-meta>money, in rhythm</span>
+      </div>
+      <div className="absolute inset-x-6 bottom-6 md:inset-x-10 md:bottom-8">
+        <div className="mb-4 h-px bg-[#ffebaf]/15">
+          <div data-pre-bar className="h-full origin-left bg-[#ffebaf]" />
+        </div>
+        <div className="flex items-end justify-between">
+          <span data-pre-meta className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#ffebaf]/60">
+            Loading your ledger
+          </span>
+          <span data-pre-num className="font-serif text-[clamp(5rem,16vw,13rem)] italic leading-[0.8] tracking-[-0.04em] text-[#ffebaf]">
+            <span data-count>000</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div ref={root} className="pointer-events-none fixed inset-0 z-[200] text-[#ffebaf]" style={{ ['--accent' as string]: '#ffebaf', ['--accent-ink' as string]: '#123f4a' }} aria-hidden>
+      <div data-half="top" className="absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-[#123f4a]">
+        {stage}
+      </div>
+      <div data-half="bottom" className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-[#123f4a]">
+        <div className="absolute inset-x-0 bottom-0 h-dvh">{stage}</div>
       </div>
     </div>
   );

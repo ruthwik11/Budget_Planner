@@ -1,10 +1,22 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { useReducedMotion } from '@/hooks/useMotionPrefs';
 
 // Both shapes use identical, fully explicit commands so the path morph interpolates cleanly.
 const WAVE = 'M 7.5 20.5 C 10.1 20.5 10.9 11.5 13.5 11.5 C 16.1 11.5 16.9 20.5 19.5 20.5 C 22.1 20.5 22.1 15.5 24.5 15.5';
 const WAVE_FLIP = 'M 7.5 15.5 C 10.1 15.5 10.9 20.5 13.5 20.5 C 16.1 20.5 16.9 11.5 19.5 11.5 C 22.1 11.5 22.1 20.5 24.5 20.5';
+const NUM = /-?\d+(\.\d+)?/g;
+const A = WAVE.match(NUM)!.map(Number);
+const B = WAVE_FLIP.match(NUM)!.map(Number);
+/** Interpolate the two same-structure paths number by number (t: 0 → WAVE, 1 → WAVE_FLIP). */
+function morph(t: number) {
+  let i = 0;
+  return WAVE.replace(NUM, () => {
+    const v = A[i] + (B[i] - A[i]) * t;
+    i++;
+    return v.toFixed(2);
+  });
+}
 
 /**
  * Cadence wordmark: a hand-drawn cash-flow wave glyph + lowercase name.
@@ -13,7 +25,14 @@ const WAVE_FLIP = 'M 7.5 15.5 C 10.1 15.5 10.9 20.5 13.5 20.5 C 16.1 20.5 16.9 1
  */
 export function Glyph({ size = 26, live = false, hot = false }: { size?: number; live?: boolean; hot?: boolean }) {
   const reduced = useReducedMotion();
-  const animate = live && !reduced;
+  const animated = live && !reduced;
+  const t = useMotionValue(0);
+  const d = useTransform(t, morph);
+  useEffect(() => {
+    if (!animated) return;
+    const c = animate(t, [0, 1, 0], { duration: hot ? 1.1 : 4.5, repeat: Infinity, ease: 'easeInOut', delay: hot ? 0 : 1.4 });
+    return () => c.stop();
+  }, [animated, hot, t]);
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className="shrink-0 overflow-visible">
       <motion.rect
@@ -21,24 +40,20 @@ export function Glyph({ size = 26, live = false, hot = false }: { size?: number;
         height="32"
         rx="8.5"
         fill="var(--accent)"
-        initial={animate ? { scale: 0.6, rotate: -25, opacity: 0 } : false}
+        initial={animated ? { scale: 0.6, rotate: -25, opacity: 0 } : false}
         animate={{ scale: hot ? 1.08 : 1, rotate: hot ? -6 : 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 300, damping: 14 }}
         style={{ transformOrigin: '16px 16px' }}
       />
       <motion.path
-        d={WAVE}
+        d={animated ? d : WAVE}
         fill="none"
         stroke="var(--accent-ink)"
         strokeWidth="2.6"
         strokeLinecap="round"
-        initial={animate ? { pathLength: 0 } : false}
-        animate={animate ? { pathLength: 1, d: [WAVE, WAVE_FLIP, WAVE] } : { pathLength: 1 }}
-        transition={
-          animate
-            ? { pathLength: { duration: 1.2, delay: 0.2, ease: [0.65, 0, 0.35, 1] }, d: { duration: hot ? 1.1 : 4.5, repeat: Infinity, ease: 'easeInOut', delay: 1.4 } }
-            : undefined
-        }
+        initial={animated ? { pathLength: 0 } : false}
+        animate={{ pathLength: 1 }}
+        transition={animated ? { duration: 1.2, delay: 0.2, ease: [0.65, 0, 0.35, 1] } : undefined}
       />
     </svg>
   );

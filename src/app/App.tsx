@@ -4,9 +4,8 @@ import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { AppShell } from '@/components/layout/AppShell';
 import { CommandPalette } from '@/components/layout/CommandPalette';
 import { Toaster } from '@/components/ui/Toaster';
-import { CurtainIntro, PageTransition, SmoothScroll } from '@/components/animations/Cinematic';
+import { PageTransition, Preloader, SmoothScroll } from '@/components/animations/Cinematic';
 import { FilmTransition } from '@/components/fx/Editorial';
-import { ButtonFX } from '@/components/fx/ButtonFX';
 import { TransactionEditor } from '@/features/transactions/TransactionEditor';
 import { TransactionDetail } from '@/features/transactions/TransactionDetail';
 import { NotificationsPanel } from '@/features/notifications/NotificationsPanel';
@@ -104,14 +103,18 @@ function useEnvironment() {
   }, [reduced]);
 }
 
+function BootIntro() {
+  const introPlayed = useUI((s) => s.introPlayed);
+  const setIntroPlayed = useUI((s) => s.setIntroPlayed);
+  return introPlayed ? null : <Preloader onDone={setIntroPlayed} />;
+}
+
 // ───────────────────────── guards ─────────────────────────
 
 function RequireRole({ role }: { role: 'user' | 'admin' }) {
   const user = useCurrentUser();
   const logout = useFinance((s) => s.logout);
   const location = useLocation();
-  const introPlayed = useUI((s) => s.introPlayed);
-  const setIntroPlayed = useUI((s) => s.setIntroPlayed);
   useEffect(() => {
     if (user?.status === 'suspended') logout();
   }, [user, logout]);
@@ -119,7 +122,6 @@ function RequireRole({ role }: { role: 'user' | 'admin' }) {
   if (user.role !== role) return <Navigate to={user.role === 'admin' ? '/admin' : '/'} replace />;
   return (
     <>
-      {!introPlayed && <CurtainIntro onDone={setIntroPlayed} />}
       <FilmTransition />
       <AppShell>
         <ErrorBoundary>
@@ -194,7 +196,7 @@ export default function App() {
     <MotionConfig reducedMotion={reduced ? 'always' : 'never'}>
       <BrowserRouter>
         <SmoothScroll />
-        <ButtonFX />
+        <BootIntro />
         <AppRoutes />
         <Toaster />
       </BrowserRouter>

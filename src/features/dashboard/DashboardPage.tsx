@@ -8,7 +8,7 @@ import {
   AccountsWidget, BudgetsWidget, CashflowWidget, GoalsWidget, InsightsWidget, NarrativeWidget, RecentWidget, SpendingWidget, UpcomingWidget,
 } from './widgets';
 import { gsap } from '@/components/animations/gsap';
-import { AnimatedNumber, Reveal, Ticker } from '@/components/animations/Motion';
+import { Odometer, Reveal, Ticker } from '@/components/animations/Motion';
 import { Sparkline } from '@/components/charts/Charts';
 import { LiquidCanvas } from '@/components/fx/LiquidCanvas';
 import { KineticTitle, WordMarquee } from '@/components/fx/Editorial';
@@ -116,7 +116,7 @@ function Hero({ d }: { d: DashboardData }) {
             <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3">
               <div className="overflow-hidden pb-1">
                 <div data-hero-figure className="display-serif text-[3.6rem] xs:text-[4.4rem] md:text-[6.2rem] xl:text-[7.2rem]">
-                  <AnimatedNumber value={d.balance} format={f0} duration={2} delay={0.5} />
+                  <Odometer value={d.balance} format={f0} delay={0.5} />
                 </div>
               </div>
               <div className="mb-2 flex items-center gap-3">
@@ -128,17 +128,17 @@ function Hero({ d }: { d: DashboardData }) {
               </div>
             </div>
             <div className="mt-5 grid grid-cols-2 border-t border-line lg:grid-cols-4 lg:divide-x lg:divide-line">
-              <Stat label="Income" value={<AnimatedNumber value={d.cur.income} format={f0} delay={0.7} />} delta={d.deltas.income} />
-              <Stat label="Expenses" value={<AnimatedNumber value={d.cur.expense} format={f0} delay={0.8} />} delta={d.deltas.expense} invert />
+              <Stat label="Income" value={<Odometer value={d.cur.income} format={f0} delay={0.7} />} delta={d.deltas.income} />
+              <Stat label="Expenses" value={<Odometer value={d.cur.expense} format={f0} delay={0.8} />} delta={d.deltas.expense} invert />
               <Stat
                 label="Net cash flow"
-                value={<AnimatedNumber value={d.cur.net} format={(n) => fmt(n, { decimals: false, sign: 'always' })} delay={0.9} />}
+                value={<Odometer value={d.cur.net} format={(n) => fmt(n, { decimals: false, sign: 'always' })} delay={0.9} />}
                 delta={d.deltas.net}
                 tone={d.cur.net >= 0 ? 'text-pos' : 'text-neg'}
               />
               <Stat
                 label="Savings rate"
-                value={<AnimatedNumber value={Math.round(d.cur.savingsRate * 10)} format={(n) => `${(n / 10).toFixed(1)}%`} delay={1} />}
+                value={<Odometer value={Math.round(d.cur.savingsRate * 10)} format={(n) => `${(n / 10).toFixed(1)}%`} delay={1} />}
                 delta={d.before.income ? Math.round(d.deltas.savingsRate * 10) / 10 : null}
                 suffix=" pts"
               />
@@ -150,7 +150,7 @@ function Hero({ d }: { d: DashboardData }) {
               <div className="label-mono">Projected month end</div>
               <div className="mt-1.5 flex items-baseline gap-2">
                 <span className="text-[1.6rem] font-medium tracking-[-0.03em]">
-                  <AnimatedNumber value={d.forecast.endBalance} format={f0} delay={1} />
+                  <Odometer value={d.forecast.endBalance} format={f0} delay={1} />
                 </span>
                 <span className="text-xs text-fg-3">balance</span>
               </div>

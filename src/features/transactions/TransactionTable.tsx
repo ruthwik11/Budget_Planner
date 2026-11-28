@@ -244,7 +244,7 @@ export function TransactionTable({
             animate={{ y: 0, opacity: 1, x: '-50%' }}
             exit={{ y: 80, opacity: 0, x: '-50%' }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] left-1/2 z-50 flex items-center gap-2 rounded-[14px] border border-line-strong bg-surface-2/95 py-1.5 pl-4 pr-1.5 shadow-lg backdrop-blur-md md:bottom-6 md:left-[calc(50%+116px)]"
+            className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] left-1/2 z-50 flex items-center gap-2 rounded-[14px] border border-line-strong bg-surface-2/95 py-1.5 pl-4 pr-1.5 shadow-lg backdrop-blur-md md:bottom-6 md:left-[calc(50%+var(--rail-w)/2)]"
             role="region"
             aria-label="Bulk actions"
           >

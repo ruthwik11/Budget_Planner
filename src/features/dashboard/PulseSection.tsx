@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { Stage } from '@/components/three/Stage';
-import { AnimatedNumber } from '@/components/animations/Motion';
+import { Odometer } from '@/components/animations/Motion';
 import { useUserData } from '@/hooks/useData';
 import { useFinance } from '@/store/finance';
 import { computeHealth } from '@/lib/health';
@@ -50,7 +50,7 @@ export function PulseSection() {
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <div className="flex flex-col items-center mix-blend-normal">
             <span className="display-serif text-[4.6rem] leading-none text-[#0b2a32] drop-shadow-[0_2px_12px_rgb(255_235_175/0.6)] md:text-[5.6rem]">
-              <AnimatedNumber value={h.score} format={(n) => String(Math.round(n))} duration={1.8} delay={0.4} />
+              <Odometer value={h.score} format={(n) => String(Math.round(n))} delay={0.4} />
             </span>
           </div>
         </div>

@@ -39,6 +39,8 @@ interface PrefsState {
   /** WebGL 3D scenes: auto = on for capable devices. */
   effects3d: 'auto' | 'on' | 'off';
   hideAmounts: boolean;
+  /** Desktop sidebar folded down to an icon rail. */
+  navCollapsed: boolean;
   notifications: NotificationPrefs;
   dashboardOrder: WidgetId[];
   dashboardHidden: WidgetId[];
@@ -66,6 +68,7 @@ export const usePrefs = create<PrefsState>()(
       customCursor: true,
       effects3d: 'auto',
       hideAmounts: false,
+      navCollapsed: false,
       notifications: { budget: true, overspend: true, goals: true, upcoming: true, summary: true, transactions: true },
       dashboardOrder: DEFAULT_ORDER,
       dashboardHidden: [],

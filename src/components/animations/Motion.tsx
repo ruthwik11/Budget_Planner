@@ -4,7 +4,7 @@
  * Framer Motion → React presence/layout (see components/ui + layout).
  * Every GSAP effect runs inside gsap.context() scoped to its element and is reverted on unmount.
  */
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ElementType, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import { gsap, ScrollTrigger, SplitText } from './gsap';
 import { reducedMotionNow, useReducedMotion } from '@/hooks/useMotionPrefs';
 import { cn } from '@/utils/cn';
@@ -57,6 +57,50 @@ export function AnimatedNumber({
   return (
     <span ref={ref} className={cn('num whitespace-nowrap', className)} aria-label={format(value)}>
       {format(value)}
+    </span>
+  );
+}
+
+// ───────────────────────── Odometer ─────────────────────────
+
+const REEL = '0123456789';
+
+/**
+ * Mechanical counter: every digit is a 0–9 reel that spins to its value, left reels first.
+ * Reels are keyed from the right so a growing number adds reels on the left instead of
+ * reshuffling. Separators and currency symbols stay put. Screen readers get the plain value.
+ */
+export function Odometer({ value, format, className, delay = 0 }: { value: number; format: (n: number) => string; className?: string; delay?: number }) {
+  const text = format(value);
+  const [armed, setArmed] = useState(() => reducedMotionNow());
+  useEffect(() => {
+    if (armed) return;
+    const t = setTimeout(() => setArmed(true), 40 + delay * 1000);
+    return () => clearTimeout(t);
+  }, [armed, delay]);
+  const chars = text.split('');
+  const n = chars.length;
+  return (
+    <span className={cn('odo num whitespace-nowrap', className)} aria-label={text} role="img">
+      {chars.map((c, i) => {
+        const fromRight = n - i;
+        const d = REEL.indexOf(c);
+        if (d < 0)
+          return (
+            <span key={`s${fromRight}${c}`} aria-hidden className="odo-sym">
+              {c}
+            </span>
+          );
+        return (
+          <span key={`d${fromRight}`} aria-hidden className="odo-reel">
+            <span className="odo-strip" style={{ transform: `translateY(${armed ? -d * 10 : 0}%)`, transitionDelay: `${i * 55}ms` }}>
+              {REEL.split('').map((r) => (
+                <span key={r}>{r}</span>
+              ))}
+            </span>
+          </span>
+        );
+      })}
     </span>
   );
 }

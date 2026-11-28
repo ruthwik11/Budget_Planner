@@ -39,12 +39,19 @@ export function FilmTransition() {
     if (!el || !enabled || reducedMotionNow()) return;
     const title = el.querySelector<HTMLElement>('[data-film-title]')!;
     const meta = el.querySelector<HTMLElement>('[data-film-meta]')!;
+    const num = el.querySelector<HTMLElement>('[data-film-num]')!;
     const idx = navIndex(pathname);
     title.textContent = PAGE_TITLES[pathname] ?? '';
-    meta.textContent = idx ? `${idx.n} — ${idx.group}` : '';
+    meta.textContent = idx ? `${idx.n} — ${idx.group}` : 'Cadence';
+    num.textContent = idx?.n ?? '';
     film.at = performance.now();
     tl.current?.progress(1).kill();
     const split = SplitText.create(title, { type: 'chars', charsClass: 'inline-block' });
+    // curved leading edge: the panel rises with a domed top that flattens as it lands,
+    // then leaves upward with a domed bottom edge
+    const CLOSED_BOTTOM = 'inset(100% 0% 0% 0% round 50% 50% 0% 0%)';
+    const OPEN = 'inset(0% 0% 0% 0% round 0% 0% 0% 0%)';
+    const CLOSED_TOP = 'inset(0% 0% 100% 0% round 0% 0% 50% 50%)';
     tl.current = gsap
       .timeline({
         onComplete: () => {
@@ -53,12 +60,14 @@ export function FilmTransition() {
         },
       })
       .set(el, { visibility: 'visible' })
-      .fromTo('[data-film-hem]', { yPercent: 100 }, { yPercent: 0, duration: FILM_COVER, ease: 'power4.in' }, 0)
-      .fromTo('[data-film-panel]', { yPercent: 100 }, { yPercent: 0, duration: FILM_COVER, ease: 'power4.in' }, 0.05)
+      .fromTo('[data-film-hem]', { clipPath: CLOSED_BOTTOM }, { clipPath: OPEN, duration: FILM_COVER, ease: 'power4.in' }, 0)
+      .fromTo('[data-film-panel]', { clipPath: CLOSED_BOTTOM }, { clipPath: OPEN, duration: FILM_COVER, ease: 'power4.in' }, 0.05)
+      .fromTo(num, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.7, ease: 'expo.out' }, FILM_COVER - 0.1)
+      .fromTo('[data-film-rule]', { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'expo.out' }, FILM_COVER - 0.05)
       .from(split.chars, { yPercent: 110, skewY: 8, duration: 0.5, ease: 'expo.out', stagger: 0.018 }, FILM_COVER - 0.05)
       .from(meta, { opacity: 0, y: 10, duration: 0.35 }, FILM_COVER)
-      .to('[data-film-panel]', { yPercent: -100, duration: 0.55, ease: 'power4.inOut' }, '+=0.12')
-      .to('[data-film-hem]', { yPercent: -100, duration: 0.55, ease: 'power4.inOut' }, '<0.06');
+      .to('[data-film-panel]', { clipPath: CLOSED_TOP, duration: 0.6, ease: 'power4.inOut' }, '+=0.12')
+      .to('[data-film-hem]', { clipPath: CLOSED_TOP, duration: 0.6, ease: 'power4.inOut' }, '<0.07');
   }, [pathname, enabled]);
 
   useEffect(() => () => void tl.current?.kill(), []);
@@ -67,9 +76,11 @@ export function FilmTransition() {
     <div ref={root} className="film" aria-hidden>
       <div data-film-hem className="film-hem" />
       <div data-film-panel className="film-panel">
-        <div>
+        <span data-film-num className="film-num" />
+        <div className="relative w-full">
           <p data-film-meta className="label-mono mb-4 !text-band-fg-2" />
           <p data-film-title className="display-serif overflow-hidden pb-[0.08em] text-[clamp(3.5rem,11vw,10rem)]" />
+          <span data-film-rule className="mt-4 block h-px w-full origin-left bg-[var(--band-line)]" />
         </div>
       </div>
     </div>
@@ -119,7 +130,7 @@ export function Band({ children, className, liquid = true, id }: { children: Rea
 // ───────────────────────── word marquee ─────────────────────────
 
 /** Oversized display words; alternating filled/outlined; direction and speed follow scroll velocity. */
-export function WordMarquee({ words, className }: { words: string[]; className?: string }) {
+export function WordMarquee({ words, className, size = 'large' }: { words: string[]; className?: string; size?: 'large' | 'giant' }) {
   const track = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   useLayoutEffect(() => {
@@ -141,7 +152,7 @@ export function WordMarquee({ words, className }: { words: string[]; className?:
   const row = (
     <div className="flex shrink-0 items-center">
       {words.map((w, i) => (
-        <span key={w + i} className={cn('display-serif px-[0.35em] text-[clamp(3rem,9vw,7.5rem)] leading-none', i % 2 ? 'text-outline text-fg-3' : 'text-fg')}>
+        <span key={w + i} className={cn('display-serif px-[0.35em] leading-none', size === 'giant' ? 'text-[clamp(4.5rem,15vw,13rem)]' : 'text-[clamp(3rem,9vw,7.5rem)]', i % 2 ? 'text-outline text-fg-3' : 'text-fg')}>
           {w}
           <span className="ml-[0.35em] inline-block translate-y-[-0.15em] text-[0.4em] text-accent-fg">✦</span>
         </span>
