@@ -1,4 +1,4 @@
-import { useCallback, useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { reducedMotionNow } from '@/hooks/useMotionPrefs';
 import { NavLink, useLocation, useNavigate } from 'react-router';
@@ -6,6 +6,7 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { Bell, Command, Eye, EyeOff, LogOut, Menu as MenuIcon, Moon, Plus, Search, Sun, X } from 'lucide-react';
 import { ADMIN_NAV, PAGE_TITLES, SETTINGS_ITEM, USER_NAV, type NavItem } from './nav';
 import { Wordmark } from './Wordmark';
+import { Scramble } from '@/components/fx/Scramble';
 import { IconButton } from '@/components/ui/Button';
 import { Kbd } from '@/components/ui/Controls';
 import { useCurrentUser } from '@/hooks/useData';
@@ -17,7 +18,7 @@ import { useUI } from '@/store/ui';
 import { useMagnetic } from '@/components/animations/Motion';
 import { useSpotlight } from '@/components/fx/Interactions';
 import { cn } from '@/utils/cn';
-import { EASE, SPRING } from '@/constants/motion';
+import { EASE } from '@/constants/motion';
 
 function initials(name: string) {
   return name.split(/\s+/).map((n) => n[0]).join('').slice(0, 2).toUpperCase();
@@ -54,39 +55,74 @@ export function useThemeToggle() {
 
 // ───────────────────────── sidebar ─────────────────────────
 
-function SideLink({ item, index, onNavigate }: { item: NavItem; index: number; onNavigate?: () => void }) {
+let sidebarIntroPlayed = false;
+
+function SideLink({
+  item, index, onNavigate, hovered, onHover, intro,
+}: { item: NavItem; index: number; onNavigate?: () => void; hovered: boolean; onHover: (to: string | null) => void; intro: boolean }) {
   const Icon = item.icon;
   return (
-    <NavLink
-      to={item.to}
-      end={item.to === '/' || item.to === '/admin'}
-      onClick={onNavigate}
-      className={({ isActive }) =>
-        cn(
-          'group relative flex h-9 items-center gap-3 rounded-[9px] px-2.5 text-sm transition-colors duration-200',
-          isActive ? 'text-fg' : 'text-fg-3 hover:text-fg',
-        )
-      }
+    <motion.div
+      initial={intro ? { opacity: 0, x: -18, filter: 'blur(6px)' } : false}
+      animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+      transition={{ duration: 0.6, delay: 0.15 + index * 0.035, ease: [0.22, 1, 0.36, 1] }}
+      onPointerEnter={() => onHover(item.to)}
     >
-      {({ isActive }) => (
-        <>
-          {isActive && (
-            <motion.span
-              layoutId="nav-active"
-              transition={SPRING.nav}
-              className="absolute inset-0 rounded-[9px] border border-line-strong bg-surface-2 shadow-sm"
-            >
-              <span className="absolute left-0 top-1/2 h-4 w-[2.5px] -translate-x-[1px] -translate-y-1/2 rounded-full bg-accent" />
-            </motion.span>
-          )}
-          <Icon size={16} strokeWidth={1.75} className="relative transition-transform duration-300 group-hover:scale-110" />
-          <span className="relative flex-1">{item.label}</span>
-          <span className="relative font-mono text-[10px] text-fg-4 opacity-0 transition-opacity group-hover:opacity-100">
-            {String(index).padStart(2, '0')}
-          </span>
-        </>
-      )}
-    </NavLink>
+      <NavLink
+        to={item.to}
+        end={item.to === '/' || item.to === '/admin'}
+        onClick={onNavigate}
+        className={({ isActive }) =>
+          cn(
+            'group relative flex h-9 items-center gap-3 rounded-[9px] px-2.5 text-sm transition-colors duration-200',
+            isActive ? 'text-fg' : 'text-fg-3 hover:text-fg',
+          )
+        }
+      >
+        {({ isActive }) => (
+          <>
+            {/* hover ghost glides between items */}
+            {hovered && !isActive && (
+              <motion.span
+                layoutId="nav-hover"
+                transition={{ type: 'spring', stiffness: 520, damping: 42 }}
+                className="absolute inset-0 rounded-[9px] bg-[color-mix(in_oklab,var(--fg)_5%,transparent)]"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+              />
+            )}
+            {isActive && (
+              <motion.span
+                layoutId="nav-active"
+                transition={{ type: 'spring', stiffness: 380, damping: 30, mass: 0.9 }}
+                className="absolute inset-0 overflow-hidden rounded-[9px] border border-line-strong bg-surface-2 shadow-[0_1px_0_rgb(255_255_255/0.3)_inset,0_6px_16px_-10px_rgb(0_0_0/0.4)]"
+              >
+                {/* light sweep each time the pill lands */}
+                <motion.span
+                  key={item.to}
+                  className="absolute inset-y-0 w-1/2 bg-[linear-gradient(100deg,transparent,color-mix(in_oklab,var(--accent)_24%,transparent),transparent)]"
+                  initial={{ x: '-120%' }}
+                  animate={{ x: '320%' }}
+                  transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+                />
+                <motion.span
+                  className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent shadow-[0_0_10px_var(--accent)]"
+                  initial={{ scaleY: 0 }}
+                  animate={{ scaleY: 1 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 18, delay: 0.12 }}
+                />
+              </motion.span>
+            )}
+            <Icon size={16} strokeWidth={isActive ? 2.1 : 1.75} className="nav-icon relative" data-active={isActive} />
+            <span className="relative flex-1 truncate transition-transform duration-300 ease-[var(--ease-out-soft)] group-hover:translate-x-0.5">{item.label}</span>
+            {item.badge && <span className="nav-badge relative rounded-full px-1.5 py-px font-mono text-[9px] font-semibold uppercase tracking-wider">{item.badge}</span>}
+            <span className="relative w-4 translate-x-1 text-right font-mono text-[10px] text-fg-4 opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-0 group-hover:opacity-100">
+              {String(index).padStart(2, '0')}
+            </span>
+          </>
+        )}
+      </NavLink>
+    </motion.div>
   );
 }
 
@@ -95,35 +131,69 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const logout = useFinance((s) => s.logout);
   const navigate = useNavigate();
   const groups = user?.role === 'admin' ? ADMIN_NAV : USER_NAV;
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [intro] = useState(() => !sidebarIntroPlayed);
+  useEffect(() => {
+    sidebarIntroPlayed = true;
+  }, []);
   let n = 0;
+  const settings = user?.role === 'admin' ? { ...SETTINGS_ITEM, to: '/admin/settings' } : SETTINGS_ITEM;
   return (
-    <div className="flex h-full flex-col">
+    <div
+      data-sidebar
+      className="relative isolate flex h-full flex-col"
+      onPointerMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty('--sx', `${e.clientX - r.left}px`);
+        e.currentTarget.style.setProperty('--sy', `${e.clientY - r.top}px`);
+      }}
+    >
+      <div className="sidebar-aurora" aria-hidden />
+      <div className="sidebar-spot" aria-hidden />
       <div className="flex h-16 items-center px-4">
         <NavLink to={user?.role === 'admin' ? '/admin' : '/'} onClick={onNavigate} aria-label="Cadence home">
-          <Wordmark size={19} />
+          <Wordmark size={19} live />
         </NavLink>
       </div>
       <LayoutGroup id="sidebar">
-        <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 pb-4">
-          {groups.map((g) => (
+        <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 pb-4" onPointerLeave={() => setHovered(null)}>
+          {groups.map((g, gi) => (
             <div key={g.label} className="mt-4 first:mt-1">
-              <div className="label-mono px-2.5 pb-1.5">{g.label}</div>
+              <div className="flex items-center gap-2 px-2.5 pb-1.5">
+                <Scramble text={g.label} delay={intro ? 250 + gi * 180 : 0} className="label-mono" />
+                <motion.span
+                  aria-hidden
+                  className="h-px flex-1 origin-left bg-line"
+                  initial={intro ? { scaleX: 0 } : false}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 1, delay: 0.3 + gi * 0.15, ease: [0.22, 1, 0.36, 1] }}
+                />
+              </div>
               <div className="flex flex-col gap-0.5">
-                {g.items.map((it) => (
-                  <SideLink key={it.to} item={it} index={++n} onNavigate={onNavigate} />
-                ))}
+                {g.items.map((it) => {
+                  const i = ++n;
+                  return <SideLink key={it.to} item={it} index={i} onNavigate={onNavigate} hovered={hovered === it.to} onHover={setHovered} intro={intro} />;
+                })}
               </div>
             </div>
           ))}
           <div className="mt-4 border-t border-line pt-3">
-            <SideLink item={user?.role === 'admin' ? { ...SETTINGS_ITEM, to: '/admin/settings' } : SETTINGS_ITEM} index={++n} onNavigate={onNavigate} />
+            <SideLink item={settings} index={++n} onNavigate={onNavigate} hovered={hovered === settings.to} onHover={setHovered} intro={intro} />
           </div>
         </nav>
       </LayoutGroup>
       {user && (
-        <div className="m-3 flex items-center gap-3 rounded-[12px] border border-line bg-surface-2/60 p-2.5">
-          <div className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-surface-3 text-xs font-semibold text-fg-2">
-            {initials(user.name)}
+        <motion.div
+          initial={intro ? { opacity: 0, y: 16 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          className="group/user m-3 flex items-center gap-3 rounded-[12px] border border-line bg-surface-2/60 p-2.5 backdrop-blur-sm transition-[border-color,box-shadow] duration-300 hover:border-line-strong hover:shadow-md"
+        >
+          <div className="avatar-ring relative grid size-9 shrink-0 place-items-center rounded-[10px] p-[2px]">
+            <div className="grid size-full place-items-center rounded-[8px] bg-surface-3 text-xs font-semibold text-fg-2 transition-transform duration-500 ease-[var(--ease-pop)] group-hover/user:scale-95">
+              {initials(user.name)}
+            </div>
+            <span className="live-dot absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-[var(--bg-sunken)] bg-pos" aria-hidden />
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium">{user.name}</div>
@@ -132,6 +202,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <IconButton
             label="Sign out"
             size="sm"
+            tone="danger"
             onClick={() => {
               logout();
               navigate('/login');
@@ -139,7 +210,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           >
             <LogOut size={15} />
           </IconButton>
-        </div>
+        </motion.div>
       )}
     </div>
   );
@@ -267,13 +338,23 @@ function MobileTabBar() {
     <NavLink
       to={it.to}
       end={it.to === '/' || it.to === '/admin'}
-      className={({ isActive }) => cn('relative flex flex-1 flex-col items-center gap-0.5 pt-2 text-[10.5px]', isActive ? 'text-fg' : 'text-fg-3')}
+      className={({ isActive }) => cn('relative flex flex-1 flex-col items-center gap-0.5 pt-2 text-[10.5px] transition-colors', isActive ? 'text-fg' : 'text-fg-3')}
     >
       {({ isActive }) => (
         <>
-          {isActive && <motion.span layoutId="tab-active" transition={SPRING.nav} className="absolute top-0 h-[2px] w-8 rounded-full bg-accent" />}
-          <it.icon size={19} strokeWidth={1.75} />
-          {it.short ?? it.label}
+          {isActive && (
+            <motion.span
+              layoutId="tab-active"
+              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+              className="absolute top-1 h-8 w-12 rounded-[12px] bg-accent-soft"
+            >
+              <span className="absolute -top-1 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full bg-accent shadow-[0_0_8px_var(--accent)]" />
+            </motion.span>
+          )}
+          <span key={String(isActive)} className={cn('relative grid h-7 place-items-center', isActive && 'tab-icon-bounce')}>
+            <it.icon size={19} strokeWidth={isActive ? 2.1 : 1.75} />
+          </span>
+          <span className="relative">{it.short ?? it.label}</span>
         </>
       )}
     </NavLink>
@@ -291,10 +372,11 @@ function MobileTabBar() {
           {user?.role === 'user' ? (
             <div className="flex flex-1 items-start justify-center">
               <motion.button
-                whileTap={{ scale: 0.88 }}
+                whileTap={{ scale: 0.86, rotate: 90 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 18 }}
                 onClick={() => openTx()}
                 aria-label="New transaction"
-                className="-mt-4 grid size-12 place-items-center rounded-[15px] bg-accent text-accent-ink shadow-[0_10px_24px_-8px_color-mix(in_oklab,var(--accent)_60%,transparent),inset_0_1px_0_rgb(255_255_255/0.4)]"
+                className="fab-breathe -mt-4 grid size-12 place-items-center rounded-[15px] bg-accent text-accent-ink"
               >
                 <Plus size={22} strokeWidth={2.2} />
               </motion.button>
@@ -303,8 +385,10 @@ function MobileTabBar() {
           {right.map((it) => (
             <Tab key={it.to} it={it} />
           ))}
-          <button onClick={() => setMobileNav(true)} className="flex flex-1 flex-col items-center gap-0.5 pt-2 text-[10.5px] text-fg-3">
-            <MenuIcon size={19} strokeWidth={1.75} />
+          <button onClick={() => setMobileNav(true)} className="group flex flex-1 flex-col items-center gap-0.5 pt-2 text-[10.5px] text-fg-3">
+            <span className="grid h-7 place-items-center transition-transform duration-500 ease-[var(--ease-pop)] group-active:rotate-90">
+              <MenuIcon size={19} strokeWidth={1.75} />
+            </span>
             More
           </button>
         </div>

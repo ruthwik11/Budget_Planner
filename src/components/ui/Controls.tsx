@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
-import { EASE, SPRING } from '@/constants/motion';
+import { EASE } from '@/constants/motion';
 
 /** Segmented control with a shared-layout indicator that glides between options. */
 export function Segmented<T extends string>({
@@ -11,11 +11,13 @@ export function Segmented<T extends string>({
   size?: 'sm' | 'md'; className?: string; label: string;
 }) {
   const id = useId();
+  const [hover, setHover] = useState<T | null>(null);
   return (
     <div
       role="radiogroup"
       aria-label={label}
       className={cn('relative inline-flex rounded-[10px] border border-line bg-surface-2 p-[3px]', className)}
+      onPointerLeave={() => setHover(null)}
       onKeyDown={(e) => {
         const i = options.findIndex((o) => o.value === value);
         if (e.key === 'ArrowRight') onChange(options[(i + 1) % options.length].value);
@@ -32,21 +34,41 @@ export function Segmented<T extends string>({
             aria-checked={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(o.value)}
+            onPointerEnter={() => setHover(o.value)}
             className={cn(
               'relative z-[1] flex-1 whitespace-nowrap rounded-[7px] font-medium transition-colors duration-200',
               size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3.5 text-sm',
               active ? 'text-fg' : 'text-fg-3 hover:text-fg-2',
             )}
           >
+            {/* ghost pill follows the pointer; the solid pill springs to the selection */}
+            {hover === o.value && !active && (
+              <motion.span
+                layoutId={`seg-hover-${id}`}
+                transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                className="absolute inset-0 -z-[1] rounded-[7px] bg-[color-mix(in_oklab,var(--fg)_6%,transparent)]"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              />
+            )}
             {active && (
               <motion.span
                 layoutId={`seg-${id}`}
-                transition={SPRING.nav}
-                className="absolute inset-0 -z-[1] rounded-[7px] border border-line-strong bg-surface-3 shadow-sm"
+                transition={{ type: 'spring', stiffness: 380, damping: 28, mass: 0.9 }}
+                className="absolute inset-0 -z-[1] overflow-hidden rounded-[7px] border border-line-strong bg-surface-3 shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_4px_12px_-6px_rgb(0_0_0/0.35)]"
                 style={o.tone ? { boxShadow: `inset 0 -2px 0 ${o.tone}` } : undefined}
-              />
+              >
+                <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent opacity-80" />
+              </motion.span>
             )}
-            {o.label}
+            <motion.span
+              className="relative inline-block"
+              animate={active ? { scale: [1, 1.12, 1], y: [0, -1.5, 0] } : { scale: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.3, 1.4, 0.5, 1] }}
+            >
+              {o.label}
+            </motion.span>
           </button>
         );
       })}

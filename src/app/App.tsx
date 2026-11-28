@@ -6,7 +6,7 @@ import { CommandPalette } from '@/components/layout/CommandPalette';
 import { Toaster } from '@/components/ui/Toaster';
 import { CurtainIntro, PageTransition, SmoothScroll } from '@/components/animations/Cinematic';
 import { FilmTransition } from '@/components/fx/Editorial';
-import { Cursor } from '@/components/fx/Interactions';
+import { ButtonFX } from '@/components/fx/ButtonFX';
 import { TransactionEditor } from '@/features/transactions/TransactionEditor';
 import { TransactionDetail } from '@/features/transactions/TransactionDetail';
 import { NotificationsPanel } from '@/features/notifications/NotificationsPanel';
@@ -190,12 +190,11 @@ function AppRoutes() {
 export default function App() {
   useEnvironment();
   const reduced = useReducedMotion();
-  const customCursor = usePrefs((s) => s.customCursor);
   return (
     <MotionConfig reducedMotion={reduced ? 'always' : 'never'}>
       <BrowserRouter>
         <SmoothScroll />
-        {customCursor && <Cursor />}
+        <ButtonFX />
         <AppRoutes />
         <Toaster />
       </BrowserRouter>

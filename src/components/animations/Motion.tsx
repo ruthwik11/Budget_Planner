@@ -284,7 +284,7 @@ export function useMagnetic<T extends HTMLElement>(strength = 0.25) {
   const ref = useRef<T>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || !strength) return;
     const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3.out' });
     const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3.out' });
     const move = (e: PointerEvent) => {

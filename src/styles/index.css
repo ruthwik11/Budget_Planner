@@ -631,3 +631,125 @@ html[data-reduce-motion='true'] *::after {
 
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes fade-in { from { opacity: 0; transform: translateY(4%); } }
+
+/* ═════════ Button & navigation physics ═════════ */
+@property --glow-a { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+
+@layer base {
+  /* every control: cursor-tracked glow in its own text colour (vars written by <ButtonFX>) */
+  :where(button, [role='button'], [role='tab'], [role='radio'], [role='option'], [role='menuitem'], a[class*='rounded']) {
+    -webkit-tap-highlight-color: transparent;
+    background-image: radial-gradient(var(--glow-r, 110px) circle at var(--bx, -999px) var(--by, -999px), color-mix(in oklab, currentColor var(--glow-a), transparent), transparent 72%);
+    transition: --glow-a 0.3s var(--ease-out-soft), scale 0.22s var(--ease-pop), color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.25s, opacity 0.2s;
+  }
+  :where(button, [role='button'], [role='tab'], [role='radio'], [role='option'], [role='menuitem'], a[class*='rounded']):not(:disabled):hover { --glow-a: 15%; }
+  /* tactile press: `scale` composes with any transform already on the element */
+  :where(button, [role='button'], a[class*='rounded']):not(:disabled):active { scale: 0.955; transition-duration: 0.3s, 0.08s; }
+}
+
+/* ── <Button> ── */
+.btn-label { position: relative; display: inline-grid; overflow: hidden; line-height: 1.25; }
+.btn-label > span { grid-area: 1 / 1; transition: transform 0.5s var(--ease-out-quint); }
+.btn-label > span + span { transform: translateY(110%); }
+.btn:hover .btn-label > span:first-child { transform: translateY(-110%); }
+.btn:hover .btn-label > span + span { transform: translateY(0); }
+.btn-icon { display: inline-grid; transition: transform 0.45s var(--ease-pop); }
+.btn:hover .btn-icon-l { transform: rotate(-10deg) scale(1.14); }
+.btn:hover .btn-icon-r { transform: translateX(3px); }
+
+/* primary: rotating conic halo + light sweep */
+/* applies to <Button variant=primary> AND every raw accent-filled button/link in the app */
+:is(.btn-primary, :is(button, a).bg-accent:not(.absolute, .fixed, .sticky, .size-2, .size-1\.5)) { position: relative; isolation: isolate; overflow: hidden; }
+:is(.btn-primary, :is(button, a).bg-accent:not(.absolute, .fixed, .sticky, .size-2, .size-1\.5))::before {
+  content: ''; position: absolute; inset: -40%; z-index: -1;
+  background: conic-gradient(from var(--spin, 0deg), transparent 0 40%, rgb(255 255 255 / 0.55) 50%, transparent 60% 100%);
+  opacity: 0; transition: opacity 0.4s;
+  animation: btn-spin 2.4s linear infinite paused;
+}
+:is(.btn-primary, :is(button, a).bg-accent:not(.absolute, .fixed, .sticky, .size-2, .size-1\.5))::after {
+  content: ''; position: absolute; inset: 1.5px; z-index: -1; border-radius: inherit; background: var(--accent);
+  background-image: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.38) 46%, transparent 62%);
+  background-size: 250% 100%; background-position: 130% 0;
+  transition: background-position 0.9s var(--ease-out-quint);
+}
+:is(.btn-primary, :is(button, a).bg-accent:not(.absolute, .fixed, .sticky, .size-2, .size-1\.5)):hover::before { opacity: 1; animation-play-state: running; }
+:is(.btn-primary, :is(button, a).bg-accent:not(.absolute, .fixed, .sticky, .size-2, .size-1\.5)):hover::after { background-position: -40% 0; }
+@property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes btn-spin { to { --spin: 360deg; } }
+
+/* ── <IconButton> ── */
+.iconbtn { position: relative; isolation: isolate; }
+.iconbtn-blob {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--surface-2);
+  transform: scale(0.4) rotate(-20deg); opacity: 0;
+  transition: transform 0.45s var(--ease-pop), opacity 0.25s, border-radius 0.45s;
+}
+.iconbtn:hover .iconbtn-blob { transform: scale(1) rotate(0); opacity: 1; border-radius: 11px; }
+.iconbtn[data-tone='danger'] .iconbtn-blob { background: var(--neg-soft); }
+.iconbtn:hover > :not(.iconbtn-blob) { animation: icon-wiggle 0.6s var(--ease-out-soft); }
+@keyframes icon-wiggle {
+  0% { transform: rotate(0) scale(1); }
+  25% { transform: rotate(-14deg) scale(1.15); }
+  50% { transform: rotate(9deg) scale(1.1); }
+  75% { transform: rotate(-4deg) scale(1.05); }
+  100% { transform: rotate(0) scale(1); }
+}
+
+/* ── sidebar ── */
+.nav-icon { transition: transform 0.5s var(--ease-pop), filter 0.3s, color 0.3s; }
+.group:hover .nav-icon { animation: icon-pop 0.6s var(--ease-out-soft); }
+.nav-icon[data-active='true'] { color: var(--accent-fg); filter: drop-shadow(0 0 6px color-mix(in oklab, var(--accent) 70%, transparent)); }
+@keyframes icon-pop {
+  0% { transform: scale(1) rotate(0); }
+  30% { transform: scale(1.28) rotate(-12deg); }
+  55% { transform: scale(0.94) rotate(6deg); }
+  100% { transform: scale(1.08) rotate(0); }
+}
+.sidebar-aurora { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+.sidebar-aurora::before, .sidebar-aurora::after {
+  content: ''; position: absolute; width: 260px; height: 260px; border-radius: 50%; filter: blur(60px); opacity: 0.38;
+}
+.sidebar-aurora::before { background: var(--moonstone); left: -120px; bottom: -60px; animation: aurora-a 18s ease-in-out infinite alternate; }
+.sidebar-aurora::after { background: var(--vanilla); right: -150px; top: 30%; opacity: 0.3; animation: aurora-b 22s ease-in-out infinite alternate; }
+@keyframes aurora-a { to { transform: translate(110px, -260px) scale(1.25); } }
+@keyframes aurora-b { to { transform: translate(-90px, 220px) scale(0.85); } }
+.sidebar-spot {
+  position: absolute; inset: 0; pointer-events: none; z-index: -1; opacity: 0; transition: opacity 0.4s;
+  background: radial-gradient(220px circle at var(--sx, 50%) var(--sy, 50%), color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%);
+}
+aside:hover > .sidebar-spot, [data-sidebar]:hover > .sidebar-spot { opacity: 1; }
+.nav-badge {
+  background: linear-gradient(100deg, var(--accent) 20%, var(--vanilla) 50%, var(--accent) 80%);
+  background-size: 220% 100%; animation: badge-shine 3s linear infinite; color: var(--accent-ink);
+}
+@keyframes badge-shine { to { background-position: -220% 0; } }
+.avatar-ring {
+  background: conic-gradient(from var(--spin), var(--moonstone), var(--vanilla), var(--moonstone));
+  animation: btn-spin 6s linear infinite;
+}
+.live-dot::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid var(--pos);
+  animation: live-ping 2s var(--ease-out-soft) infinite;
+}
+@keyframes live-ping { from { transform: scale(0.6); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+
+/* ── mobile tab bar ── */
+.tab-icon-bounce { animation: tab-bounce 0.7s var(--ease-out-soft); }
+@keyframes tab-bounce {
+  0% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-6px) scale(1.18); }
+  55% { transform: translateY(1px) scale(0.95); }
+  100% { transform: translateY(0) scale(1); }
+}
+.fab-breathe { animation: fab-breathe 3.2s ease-in-out infinite; }
+@keyframes fab-breathe {
+  0%, 100% { box-shadow: 0 10px 24px -8px color-mix(in oklab, var(--accent) 60%, transparent), 0 0 0 0 color-mix(in oklab, var(--accent) 35%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.4); }
+  50% { box-shadow: 0 14px 30px -8px color-mix(in oklab, var(--accent) 70%, transparent), 0 0 0 8px transparent, inset 0 1px 0 rgb(255 255 255 / 0.4); }
+}
+
+html[data-reduce-motion='true'] :is(.btn-primary, :is(button, a).bg-accent:not(.absolute, .fixed, .sticky, .size-2, .size-1\.5))::before,
+html[data-reduce-motion='true'] .sidebar-aurora::before,
+html[data-reduce-motion='true'] .sidebar-aurora::after,
+html[data-reduce-motion='true'] .nav-badge,
+html[data-reduce-motion='true'] .avatar-ring,
+html[data-reduce-motion='true'] .fab-breathe { animation: none !important; }

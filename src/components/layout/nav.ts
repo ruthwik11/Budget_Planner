@@ -8,6 +8,8 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   short?: string;
+  /** Small shimmering tag, e.g. "new". */
+  badge?: string;
 }
 export interface NavGroup {
   label: string;
@@ -42,7 +44,7 @@ export const USER_NAV: NavGroup[] = [
       { to: '/tax', label: 'Tax planner', icon: Percent, short: 'Tax' },
       { to: '/what-if', label: 'What-if', icon: FlaskConical },
       { to: '/reports', label: 'Reports', icon: FileText },
-      { to: '/wrapped', label: 'Wrapped', icon: Sparkles },
+      { to: '/wrapped', label: 'Wrapped', icon: Sparkles, badge: 'new' },
     ],
   },
 ];
