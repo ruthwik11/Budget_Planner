@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { motion, Reorder, useDragControls } from 'framer-motion';
 import { ArrowUpRight, GripVertical, LayoutGrid, Maximize2, RotateCcw } from 'lucide-react';
 import { useDashboard, type DashboardData } from './useDashboard';
+import { PulseSection } from './PulseSection';
 import {
   AccountsWidget, BudgetsWidget, CashflowWidget, GoalsWidget, InsightsWidget, NarrativeWidget, RecentWidget, SpendingWidget, UpcomingWidget,
 } from './widgets';
@@ -284,6 +285,7 @@ export default function DashboardPage() {
       </div>
 
       <Hero d={d} />
+      <PulseSection />
       <WordMarquee words={['Earn', 'Spend', 'Save', 'Plan', 'Grow']} className="-mx-4 mb-4 md:-mx-6 lg:-mx-8" />
 
       <Reveal className="grid grid-flow-dense grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-12" stagger={0.08}>

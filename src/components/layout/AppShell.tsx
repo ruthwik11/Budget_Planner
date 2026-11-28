@@ -1,4 +1,6 @@
 import { useCallback, useEffect, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { reducedMotionNow } from '@/hooks/useMotionPrefs';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { Bell, Command, Eye, EyeOff, LogOut, Menu as MenuIcon, Moon, Plus, Search, Sun, X } from 'lucide-react';
@@ -25,7 +27,29 @@ export function useThemeToggle() {
   const theme = usePrefs((s) => s.theme);
   const set = usePrefs((s) => s.set);
   const resolved = theme === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : theme;
-  return { resolved, toggle: () => set({ theme: resolved === 'dark' ? 'light' : 'dark' }) };
+  /**
+   * Theme switch as a circular reveal (View Transitions API): the new theme grows out of the
+   * clicked point, or the top-right corner for keyboard use. Falls back to an instant swap.
+   */
+  const toggle = (origin?: { clientX: number; clientY: number }) => {
+    const next = resolved === 'dark' ? 'light' : 'dark';
+    const apply = () => {
+      flushSync(() => set({ theme: next }));
+      document.documentElement.dataset.theme = next;
+    };
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
+    if (!doc.startViewTransition || reducedMotionNow()) return apply();
+    const x = origin && origin.clientX ? origin.clientX : innerWidth - 80;
+    const y = origin && origin.clientY ? origin.clientY : 32;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    doc.startViewTransition(apply).ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 750, easing: 'cubic-bezier(.7,0,.2,1)', pseudoElement: '::view-transition-new(root)' },
+      );
+    }).catch(() => {});
+  };
+  return { resolved, toggle };
 }
 
 // ───────────────────────── sidebar ─────────────────────────
@@ -179,7 +203,7 @@ function TopBar() {
           <IconButton label={hide ? 'Show amounts' : 'Hide amounts'} onClick={() => setPrefs({ hideAmounts: !hide })} active={hide}>
             {hide ? <EyeOff size={17} /> : <Eye size={17} />}
           </IconButton>
-          <IconButton label={`Switch to ${resolved === 'dark' ? 'light' : 'dark'} theme`} onClick={toggle}>
+          <IconButton label={`Switch to ${resolved === 'dark' ? 'light' : 'dark'} theme`} onClick={(e) => toggle(e)}>
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
                 key={resolved}
@@ -343,6 +367,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="grain relative min-h-dvh">
+      <div className="scroll-progress no-print" aria-hidden />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[300] focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-ink">
         Skip to content
       </a>

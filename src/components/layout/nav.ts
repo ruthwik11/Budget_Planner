@@ -1,6 +1,6 @@
 import {
   ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChartNoAxesColumn, ChartPie, FileText, FlaskConical, Gauge, Landmark, LayoutDashboard,
-  Percent, Repeat, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Split, Target, Users, Wallet, type LucideIcon,
+  Percent, Repeat, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Split, Target, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -42,6 +42,7 @@ export const USER_NAV: NavGroup[] = [
       { to: '/tax', label: 'Tax planner', icon: Percent, short: 'Tax' },
       { to: '/what-if', label: 'What-if', icon: FlaskConical },
       { to: '/reports', label: 'Reports', icon: FileText },
+      { to: '/wrapped', label: 'Wrapped', icon: Sparkles },
     ],
   },
 ];

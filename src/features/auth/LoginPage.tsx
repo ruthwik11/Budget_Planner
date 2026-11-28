@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { lazy, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { ArrowRight, Info, ShieldCheck } from 'lucide-react';
@@ -7,6 +7,9 @@ import { SplitReveal } from '@/components/animations/Motion';
 import { Glyph, Wordmark } from '@/components/layout/Wordmark';
 import { LiquidCanvas } from '@/components/fx/LiquidCanvas';
 import { KineticTitle } from '@/components/fx/Editorial';
+import { Stage } from '@/components/three/Stage';
+
+const VaultScene = lazy(() => import('@/components/three/VaultScene'));
 import { CategoryGlyph } from '@/components/ui/Icon';
 import { Badge } from '@/components/ui/Controls';
 import { Input } from '@/components/ui/Field';
@@ -112,28 +115,45 @@ export default function LoginPage() {
     <div className="grain relative grid min-h-dvh lg:grid-cols-[1.15fr_1fr]">
       {/* brand side */}
       <section className="on-band relative isolate hidden overflow-hidden bg-band lg:block">
-        <LiquidCanvas className="-z-10" />
+        {/* 3D vault (WebGL) with the 2D liquid + orbit ring as the fallback on low-end devices */}
+        <Stage
+          className="absolute inset-0 -z-10"
+          margin="0px"
+          fallback={
+            <>
+              <LiquidCanvas />
+              <div className="absolute inset-x-10 bottom-[230px] top-20">
+                <OrbitRing />
+                <div className="absolute inset-0 grid place-items-center">
+                  <div className="flex flex-col items-center text-center">
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.6, rotate: -20, filter: 'blur(8px)' }}
+                      animate={{ opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)' }}
+                      transition={{ duration: 1.4, delay: 0.9, ease: EASE.outQuint }}
+                    >
+                      <Glyph size={72} />
+                    </motion.div>
+                    <SplitReveal as="p" type="chars" delay={1.3} stagger={0.02} className="label-mono mt-4">
+                      every category, one rhythm
+                    </SplitReveal>
+                  </div>
+                </div>
+              </div>
+            </>
+          }
+        >
+          <motion.div className="absolute inset-0" initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.8, ease: EASE.outQuint }}>
+            <VaultScene />
+          </motion.div>
+        </Stage>
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,var(--band-deep)_0%,transparent_45%)]" aria-hidden />
         <div className="absolute left-10 top-8 z-10">
           <Wordmark size={20} />
         </div>
-        <div className="absolute inset-x-10 bottom-[230px] top-20">
-          <OrbitRing />
-          <div className="absolute inset-0 grid place-items-center">
-            <div className="flex flex-col items-center text-center">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.6, rotate: -20, filter: 'blur(8px)' }}
-                animate={{ opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 1.4, delay: 0.9, ease: EASE.outQuint }}
-              >
-                <Glyph size={72} />
-              </motion.div>
-              <SplitReveal as="p" type="chars" delay={1.3} stagger={0.02} className="label-mono mt-4">
-                every category, one rhythm
-              </SplitReveal>
-            </div>
-          </div>
-        </div>
-        <div className="absolute bottom-10 left-10 z-10 max-w-md">
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6, duration: 1 }} className="label-mono absolute right-10 top-9 z-10 hidden xl:block">
+          tap the coin
+        </motion.p>
+        <div className="pointer-events-none absolute bottom-10 left-10 z-10 max-w-md">
           <KineticTitle delay={0.4} className="text-[clamp(4.2rem,7vw,7rem)]">Money, in rhythm.</KineticTitle>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.8 }} className="mt-5 max-w-sm text-[0.95rem] text-fg-2">
             Budgets that breathe with your month. Goals that show their pace. A ledger you can actually read.

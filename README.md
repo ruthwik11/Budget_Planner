@@ -42,6 +42,10 @@ cadence is a full personal finance app: income, spending, budgets, savings goals
 | 🧾 **tax planner** | new vs old regime on your real income (FY 2025-26 slabs). tells you which one saves more. *estimates, not tax advice fr* |
 | 🔮 **what-if** | "what if i get a raise / cut dining by 40% / take a 3-month break?" see the next 24 months redraw live |
 | 📊 **analytics + reports** | heatmaps, trends, forecasts, and monthly/annual statements you can save as PDF |
+| 🫧 **financial pulse** | a live 3D orb whose surface *boils* when your money's stressed and goes glassy-calm when you're thriving. score out of 100 from 4 plain-math factors, which orbit it as arcs. poke it, it ripples |
+| 🎁 **cadence wrapped** | your year, spotify-wrapped style. coin-storm intro, your #1 category, biggest splurge, ride-or-die merchant, money personality, and a share card at the end |
+| 🌊 **money river** | sankey flow from income → you → every category, with particles carrying the actual money. fatter river = more ₹ |
+| 🏙️ **spending skyline** | your top categories over six months as a 3D city you can orbit. hover a tower for the exact number |
 | 🛡️ **admin** | manage demo profiles, audit trail, budget policy. (front-end demo only, not real security, we're being honest here) |
 
 ---
@@ -54,6 +58,9 @@ cadence is a full personal finance app: income, spending, budgets, savings goals
 - **liquid hero blocks**: a live WebGL shader that flows and reacts to your mouse (no 3D library, just one tiny shader)
 - **film-cut page transitions**, a cursor that vibes with buttons, cards that tilt in 3D, a light that follows your mouse
 - **every text passes WCAG AA contrast.** pretty AND accessible, imagine
+- **real 3D** (three.js + react-three-fiber): a gold coin vault on login with a glass ring, a bloom + chromatic aberration + film-grain post stack, and procedural studio lighting. zero downloaded HDRIs, zero model files
+- **theme switch is a circular reveal** that grows out of wherever you clicked (View Transitions API), plus a reading-progress hairline driven by native CSS scroll timelines
+- **3D is lazy and polite:** it never loads on first paint, only renders while on screen, drops resolution if your fps dips, and auto-disables on low-memory or data-saver devices (Settings → 3D scenes)
 - motion too much? **reduce motion** in settings and it all chills out ✌️
 
 ---
@@ -64,14 +71,14 @@ this is the part where we're serious for 5 seconds:
 
 - **no floating-point money.** every amount is stored in whole paise/cents, so `0.1 + 0.2` is exactly `0.3` here. your bank balance won't randomly end in .0000001
 - **deterministic plain code.** budgets, loans, tax, splits and forecasts are all regular, testable TypeScript. no AI guessing your money, no vibes-based arithmetic
-- **37 unit tests** on the money logic (`npm test`): EMIs, payoff plans, tax slabs (₹12.75L → ₹0 under the new regime ✅), split shares that always add up to the paisa
+- **41 unit tests** on the money logic (`npm test`): EMIs, payoff plans, tax slabs (₹12.75L → ₹0 under the new regime ✅), split shares that always add up to the paisa
 - **validated everything:** forms, imports and backups go through Zod. fake dates like `2026-13-01` get rejected, no cap
 
 ---
 
 ## 🛠️ the stack 
 
-`React 19` · `TypeScript` · `Vite` · `Tailwind CSS 4` · `Framer Motion` · `GSAP` (+ ScrollTrigger, SplitText) · `Lenis` · `Zustand` · `Recharts` · `React Hook Form` · `Zod` · `Lucide`
+`React 19` · `TypeScript` · `Vite` · `Three.js` · `React Three Fiber` + `Drei` · `postprocessing` · `Tailwind CSS 4` · `Framer Motion` · `GSAP` (+ ScrollTrigger, SplitText) · `Lenis` · `Zustand` · `Recharts` · `React Hook Form` · `Zod` · `Lucide` · `AutoAnimate`
 
 deployed on **Vercel**. data lives in your browser's localStorage.
 

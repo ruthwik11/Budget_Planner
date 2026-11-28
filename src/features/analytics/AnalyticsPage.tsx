@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -15,6 +15,10 @@ import {
 } from '@/utils/dates';
 import { percent, sumMinor } from '@/utils/money';
 import { cn } from '@/utils/cn';
+import { Stage, use3D } from '@/components/three/Stage';
+import { MoneyFlow, type FlowNode } from '@/components/fx/MoneyFlow';
+
+const SkylineScene = lazy(() => import('@/components/three/SkylineScene'));
 
 const AXIS = { axisLine: false, tickLine: false, tickMargin: 10 } as const;
 
@@ -63,6 +67,7 @@ export default function AnalyticsPage() {
   const { txs, cats, catMap } = useUserData();
   const { fmt, compact } = useMoney();
   const reduced = useReducedMotion();
+  const can3D = use3D();
   const [preset, setPreset] = useState<RangePreset>('last-12');
   const today = todayISO();
   const f0 = (n: number) => fmt(n, { decimals: false });
@@ -120,6 +125,30 @@ export default function AnalyticsPage() {
     return { range, cur, before, months, cashflow, rate, pace, annual, expSlices, incSlices, heat, hmMonths, wd, largest, best, fc, y };
   }, [txs, cats, preset, today]);
 
+  // 3D skyline: top 6 categories × last 6 months
+  const skyline = useMemo(() => {
+    const months = a.hmMonths.slice(-6);
+    return {
+      months: months.map((m) => monthLabel(m)),
+      rows: a.heat.slice(0, 6).map((r) => {
+        const values = r.values.slice(-6);
+        return { name: r.name, color: r.color, values, labels: values.map((v, i) => `${r.name} · ${monthLabel(months[i], 'short', true)} · ${f0(v)}`) };
+      }),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a, fmt]);
+
+  // money river: income sources → you → top categories (+ other, + saved)
+  const flow = useMemo(() => {
+    const sources: FlowNode[] = a.incSlices.slice(0, 5).map((s) => ({ id: s.categoryId, label: s.name, amount: s.amount, color: s.color, value: compact(s.amount) }));
+    const top = a.expSlices.slice(0, 6);
+    const rest = sumMinor(a.expSlices.slice(6).map((s) => s.amount));
+    const sinks: FlowNode[] = top.map((s) => ({ id: s.categoryId, label: s.name, amount: s.amount, color: s.color, value: compact(s.amount) }));
+    if (rest > 0) sinks.push({ id: 'other', label: 'Everything else', amount: rest, color: '#8ba4a7', value: compact(rest) });
+    if (a.cur.net > 0) sinks.push({ id: 'saved', label: 'Saved', amount: a.cur.net, color: '#4c9db0', value: compact(a.cur.net) });
+    return { sources, sinks };
+  }, [a, compact]);
+
   const [activeExp, setActiveExp] = useState<string | null>(null);
   const [activeInc, setActiveInc] = useState<string | null>(null);
   const wdMax = Math.max(1, ...a.wd.map((w) => w.amount));
@@ -156,6 +185,31 @@ export default function AnalyticsPage() {
             <p className="mt-2 text-xs text-fg-4">Forecast is a recency-weighted average of completed months (hatched bars). It’s a guide, not a guarantee.</p>
           </Panel>
         </div>
+
+        <div data-reveal className="lg:col-span-12">
+          <Panel eyebrow="Money river" title="Where every rupee came from, and where it went">
+            {flow.sources.length && flow.sinks.length ? (
+              <MoneyFlow sources={flow.sources} sinks={flow.sinks} center={{ label: 'You', value: compact(a.cur.income) }} />
+            ) : (
+              <p className="py-10 text-center text-sm text-fg-3">Add some income and expenses in this range to see the river.</p>
+            )}
+            <p className="mt-2 text-xs text-fg-4">Ribbon width and particle density are proportional to the amount.</p>
+          </Panel>
+        </div>
+
+        {can3D && skyline.rows.length > 0 && (
+          <div data-reveal className="lg:col-span-12">
+            <Panel eyebrow="Spending skyline · 3D" title="Your top categories over six months, as a city" actions={<span className="hidden text-xs text-fg-3 sm:inline">Drag to orbit · hover a tower</span>}>
+              <Stage
+                className="h-[360px] md:h-[440px]"
+                label="3D bar chart of spending by category over the last six months. The same figures appear in the heatmap below."
+                fallback={<div className="grid h-full place-items-center"><div className="skeleton h-full w-full" /></div>}
+              >
+                <SkylineScene data={skyline} />
+              </Stage>
+            </Panel>
+          </div>
+        )}
 
         <div data-reveal className="lg:col-span-6">
           <Panel className="h-full" eyebrow="Pace" title="Cumulative spending: this month vs last" actions={<span className="flex gap-3 text-xs text-fg-3"><span className="flex items-center gap-1.5"><span className="h-[3px] w-3 rounded bg-accent" />This</span><span className="flex items-center gap-1.5"><span className="h-[3px] w-3 rounded bg-fg-4" />Last</span></span>}>

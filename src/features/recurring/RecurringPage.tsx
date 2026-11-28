@@ -21,6 +21,7 @@ import { FREQUENCIES, PAYMENT_METHODS } from '@/constants/options';
 import { minorToDecimalString, parseMoney, sumMinor } from '@/utils/money';
 import { addDays, formatDate, fromISO, relativeDay, todayISO } from '@/utils/dates';
 import { cn } from '@/utils/cn';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { Recurring } from '@/types';
 
 function RecurringDialog({ open, onClose, editing }: { open: boolean; onClose: () => void; editing: Recurring | null }) {
@@ -165,6 +166,7 @@ export default function RecurringPage() {
   const skip = useFinance((s) => s.skipRecurring);
   const toast = useUI((s) => s.toast);
   const [filter, setFilter] = useState<'all' | 'expense' | 'income'>('all');
+  const [previewList] = useAutoAnimate<HTMLUListElement>({ duration: 260 });
   const [editing, setEditing] = useState<Recurring | null>(null);
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<Recurring | null>(null);
@@ -210,7 +212,7 @@ export default function RecurringPage() {
           {items.length === 0 ? (
             <Empty icon={<CalendarClock size={18} />} title="Nothing in the next 5 weeks" />
           ) : (
-            <ul className="-mx-2 flex max-h-[340px] flex-col overflow-y-auto" data-lenis-prevent>
+            <ul ref={previewList} className="-mx-2 flex max-h-[340px] flex-col overflow-y-auto" data-lenis-prevent>
               {items.slice(0, 14).map((u) => {
                 const c = catMap.get(u.recurring.categoryId);
                 return (

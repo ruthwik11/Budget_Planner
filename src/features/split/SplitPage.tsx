@@ -24,6 +24,7 @@ import { parseMoney, sumMinor } from '@/utils/money';
 import { formatDate, todayISO } from '@/utils/dates';
 import { cn } from '@/utils/cn';
 import type { IconName, SplitGroup, SplitMode } from '@/types';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 
 const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
 const GROUP_ICONS: IconName[] = ['users', 'home', 'mountain', 'plane', 'utensils', 'gift', 'globe', 'ticket'];
@@ -71,6 +72,7 @@ function ExpenseDialog({ g, open, onClose }: { g: SplitGroup; open: boolean; onC
   const add = useFinance((s) => s.addSplitExpense);
   const toast = useUI((s) => s.toast);
   const [title, setTitle] = useState('');
+  const [memberList] = useAutoAnimate<HTMLUListElement>({ duration: 220 });
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayISO());
   const [paidBy, setPaidBy] = useState('me');
@@ -113,7 +115,7 @@ function ExpenseDialog({ g, open, onClose }: { g: SplitGroup; open: boolean; onC
         </div>
         <Field label="Date">{(p) => <Input {...p} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
         <Segmented label="Split" value={mode} onChange={(v) => { setMode(v); setErr(null); }} className="w-full" options={[{ value: 'equal', label: 'Equally' }, { value: 'exact', label: 'Exact amounts' }, { value: 'percent', label: 'Percentages' }]} />
-        <ul className="flex flex-col divide-y divide-line rounded-[12px] border border-line">
+        <ul ref={memberList} className="flex flex-col divide-y divide-line rounded-[12px] border border-line">
           {g.members.map((m) => {
             const on = who.includes(m.id);
             return (

@@ -118,6 +118,9 @@ export default function SettingsPage() {
           <Row label="Reduce motion" hint="Auto follows your operating system setting.">
             <Segmented label="Reduce motion" value={prefs.reduceMotion} onChange={(v) => prefs.set({ reduceMotion: v })} className="w-full" options={[{ value: 'system', label: 'Auto' }, { value: 'on', label: 'Reduced' }, { value: 'off', label: 'Full' }]} />
           </Row>
+          <Row label="3D scenes" hint="WebGL vault, pulse orb and skyline. Auto turns them off on low-memory or data-saver devices.">
+            <Segmented label="3D scenes" value={prefs.effects3d} onChange={(v) => prefs.set({ effects3d: v })} className="w-full" options={[{ value: 'auto', label: 'Auto' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
+          </Row>
           <Row label="Smooth scrolling" hint="Inertial wheel scrolling (touch stays native).">
             <div className="flex justify-end"><Switch checked={prefs.smoothScroll} onChange={(v) => prefs.set({ smoothScroll: v })} label="Smooth scrolling" /></div>
           </Row>

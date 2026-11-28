@@ -596,3 +596,38 @@ html[data-reduce-motion='true'] *::after {
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
 }
+
+/* ───────── 10000% layer ───────── */
+@keyframes pulse-orb {
+  0%, 100% { transform: scale(1) rotate(0deg); border-radius: 50%; }
+  50% { transform: scale(1.04) rotate(8deg); border-radius: 46% 54% 52% 48%; }
+}
+
+/* reading-progress hairline driven by native CSS scroll timelines (no JS) */
+.scroll-progress { display: none; }
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 2px;
+    z-index: 60;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--moonstone), var(--accent));
+    transform-origin: 0 50%;
+    animation: scroll-grow linear both;
+    animation-timeline: scroll(root block);
+  }
+  @keyframes scroll-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+
+/* theme switch: circular reveal via the View Transitions API (clip-path animated from JS) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) { z-index: 2; }
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(4%); } }

@@ -31,6 +31,7 @@ const Debts = lazy(() => import('@/features/debts/DebtsPage'));
 const Split = lazy(() => import('@/features/split/SplitPage'));
 const Tax = lazy(() => import('@/features/tax/TaxPage'));
 const WhatIf = lazy(() => import('@/features/whatif/WhatIfPage'));
+const Wrapped = lazy(() => import('@/features/wrapped/WrappedPage'));
 const Settings = lazy(() => import('@/features/settings/SettingsPage'));
 const AdminOverview = lazy(() => import('@/features/admin/AdminOverview'));
 const AdminUsers = lazy(() => import('@/features/admin/AdminUsers'));
@@ -170,6 +171,7 @@ function AppRoutes() {
         <Route path="split" element={<Split />} />
         <Route path="tax" element={<Tax />} />
         <Route path="what-if" element={<WhatIf />} />
+        <Route path="wrapped" element={<Wrapped />} />
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="admin" element={<RequireRole role="admin" />}>
