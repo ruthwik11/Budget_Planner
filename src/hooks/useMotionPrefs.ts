@@ -14,6 +14,12 @@ export function useReducedMotion(): boolean {
   return pref === 'on' ? true : pref === 'off' ? false : sys;
 }
 
+/**
+ * Touch-first device (phone, tablet). These scroll on the compositor thread, so scroll-linked JS
+ * effects (parallax scrubs) visibly jitter, and animated `filter` over large areas flashes.
+ */
+export const isTouchDevice = (): boolean => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
 /** Non-hook check for imperative code (GSAP callbacks). */
 export function reducedMotionNow(): boolean {
   const pref = usePrefs.getState().reduceMotion;

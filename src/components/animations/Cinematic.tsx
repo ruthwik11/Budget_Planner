@@ -3,7 +3,7 @@ import Lenis from 'lenis';
 import { motion } from 'framer-motion';
 import { useLocation } from 'react-router';
 import { gsap, ScrollTrigger } from './gsap';
-import { useReducedMotion, reducedMotionNow } from '@/hooks/useMotionPrefs';
+import { isTouchDevice, useReducedMotion, reducedMotionNow } from '@/hooks/useMotionPrefs';
 import { usePrefs } from '@/store/prefs';
 import { EASE } from '@/constants/motion';
 import { Wordmark } from '@/components/layout/Wordmark';
@@ -143,25 +143,36 @@ export function SmoothScroll() {
   useEffect(() => {
     if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true });
     else window.scrollTo(0, 0);
-    // layouts change per route; recompute trigger positions after paint
+    // Layouts change per route, so trigger positions need recomputing. With motion on, PageTransition
+    // refreshes once its entry settles; refreshing mid-animation too made content jump on phones.
+    if (!reduced) return;
     const t = setTimeout(() => ScrollTrigger.refresh(), 120);
     return () => clearTimeout(t);
-  }, [pathname]);
+  }, [pathname, reduced]);
 
   return null;
 }
 
 // ───────────────────────── Page transition ─────────────────────────
 
-/** Route content enters by rising 14px out of a soft blur; exit is quicker and quieter. */
+/**
+ * Route content enters by rising 14px out of a soft blur; exit is quicker and quieter.
+ * Phones skip the blur: a filter over the whole page (3D canvases included) flashes on mobile GPUs.
+ * The filter is cleared once the entry settles, so no page ever keeps a filtered ancestor.
+ */
+const TOUCH = isTouchDevice();
 export function PageTransition({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
   if (reduced) return <>{children}</>;
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, filter: 'blur(5px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.5, ease: EASE.outQuint } }}
-      exit={{ opacity: 0, y: -6, filter: 'blur(3px)', transition: { duration: 0.34, ease: EASE.inOut } }}
+      initial={TOUCH ? { opacity: 0, y: 10 } : { opacity: 0, y: 14, filter: 'blur(5px)' }}
+      animate={
+        TOUCH
+          ? { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE.outQuint }, transitionEnd: { transform: 'none' } }
+          : { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.5, ease: EASE.outQuint }, transitionEnd: { filter: 'none', transform: 'none' } }
+      }
+      exit={TOUCH ? { opacity: 0, transition: { duration: 0.2 } } : { opacity: 0, y: -6, filter: 'blur(3px)', transition: { duration: 0.34, ease: EASE.inOut } }}
       onAnimationComplete={() => ScrollTrigger.refresh()}
     >
       {children}

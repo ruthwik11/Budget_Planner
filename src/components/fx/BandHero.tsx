@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { gsap } from '@/components/animations/gsap';
-import { reducedMotionNow } from '@/hooks/useMotionPrefs';
+import { isTouchDevice, reducedMotionNow } from '@/hooks/useMotionPrefs';
 import { Band, film } from './Editorial';
 import { cn } from '@/utils/cn';
 
@@ -31,7 +31,9 @@ export function BandHero({
         .from('[data-hero-figure]', { yPercent: 105, duration: 1.2 }, '<')
         .from('[data-hero-caption]', { opacity: 0, y: 10, duration: 0.8 }, '-=0.9')
         .from('[data-hero-stat]', { opacity: 0, y: 24, duration: 0.9, stagger: 0.07, clearProps: 'all' }, '-=0.9');
-      gsap.to('[data-hero-figure]', { yPercent: -8, ease: 'none', scrollTrigger: { trigger: el, start: 'top top', end: 'bottom top', scrub: 0.6 } });
+      // scroll-linked drift: laptops only (it jitters against a phone's off-main-thread scrolling)
+      if (!isTouchDevice())
+        gsap.to('[data-hero-figure]', { yPercent: -8, ease: 'none', scrollTrigger: { trigger: el, start: 'top top', end: 'bottom top', scrub: 0.6 } });
     }, el);
     return () => ctx.revert();
   }, []);

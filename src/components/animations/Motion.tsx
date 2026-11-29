@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import { gsap, ScrollTrigger, SplitText } from './gsap';
-import { reducedMotionNow, useReducedMotion } from '@/hooks/useMotionPrefs';
+import { isTouchDevice, reducedMotionNow, useReducedMotion } from '@/hooks/useMotionPrefs';
 import { cn } from '@/utils/cn';
 
 // ───────────────────────── AnimatedNumber ─────────────────────────
@@ -357,7 +357,8 @@ export function Parallax({ children, speed = 0.15, className }: { children: Reac
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || reducedMotionNow()) return;
+    // phones scroll off the main thread, so a JS-driven parallax lags the page and jitters
+    if (!el || reducedMotionNow() || isTouchDevice()) return;
     const ctx = gsap.context(() => {
       gsap.fromTo(
         el,

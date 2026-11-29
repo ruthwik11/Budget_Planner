@@ -211,7 +211,8 @@
        grain (an SVG filter with a blend mode) and frosted-glass blurs behind the sticky header, the
        bottom bar and stat tiles are the worst offenders, so touch screens skip them. The bars are
        already near-opaque, so nothing becomes hard to read. */
-    .grain::before {
+    .grain::before,
+    [class*='mix-blend-overlay'] {
       display: none;
     }
     [class*='backdrop-blur'] {
