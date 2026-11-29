@@ -15,7 +15,7 @@ import { exportTransactionsCSV } from '@/features/transactions/csvIO';
 import { formatDate } from '@/utils/dates';
 import { cn } from '@/utils/cn';
 import type { Transaction, TxType } from '@/types';
-import { DemoNotice, useAllData } from './shared';
+import { useAllData } from './shared';
 
 const PAGE = 30;
 
@@ -51,7 +51,6 @@ export default function AdminTransactions() {
         description="Every transaction across profiles."
         actions={<Button variant="secondary" icon={<Download size={15} />} onClick={() => { exportTransactionsCSV(list, catMap, acctMap, base, 'system'); toast({ tone: 'success', title: 'System CSV exported', body: `${list.length} rows` }); }}>Export CSV</Button>}
       />
-      <DemoNotice />
       <Panel bodyClassName="pt-4">
         <div className="mb-3 flex flex-col gap-3 lg:flex-row">
           <div className="flex-1"><Input leading={<Search size={15} />} value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder="Search title or category" aria-label="Search" /></div>

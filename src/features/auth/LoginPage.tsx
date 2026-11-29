@@ -1,7 +1,7 @@
 import { lazy, useLayoutEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
-import { motion } from 'framer-motion';
-import { ArrowRight, Info, ShieldCheck } from 'lucide-react';
+import { Navigate, useLocation, useNavigate } from 'react-router';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { gsap } from '@/components/animations/gsap';
 import { SplitReveal } from '@/components/animations/Motion';
 import { Glyph, Wordmark } from '@/components/layout/Wordmark';
@@ -11,15 +11,14 @@ import { Stage } from '@/components/three/Stage';
 
 const VaultScene = lazy(() => import('@/components/three/VaultScene'));
 import { CategoryGlyph } from '@/components/ui/Icon';
-import { Badge } from '@/components/ui/Controls';
 import { Input } from '@/components/ui/Field';
 import { useFinance } from '@/store/finance';
+import { useCurrentUser } from '@/hooks/useData';
 import { useUI } from '@/store/ui';
 import { reducedMotionNow } from '@/hooks/useMotionPrefs';
 import { CATEGORY_PALETTE } from '@/constants/palette';
 import { EASE } from '@/constants/motion';
 import type { IconName } from '@/types';
-import { cn } from '@/utils/cn';
 
 const ORBIT: IconName[] = ['home', 'utensils', 'plane', 'briefcase', 'piggy-bank', 'car', 'film', 'heart-pulse', 'laptop', 'shopping-bag', 'zap', 'gift'];
 
@@ -80,36 +79,61 @@ function OrbitRing() {
   );
 }
 
+type Mode = 'signin' | 'signup';
+
 export default function LoginPage() {
-  const users = useFinance((s) => s.users);
   const login = useFinance((s) => s.login);
+  const register = useFinance((s) => s.register);
+  const current = useCurrentUser();
   const toast = useUI((s) => s.toast);
   const navigate = useNavigate();
   const location = useLocation();
+  const [mode, setMode] = useState<Mode>('signin');
+  const [name, setName] = useState('');
   const [username, setUsername] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ field?: string; message: string } | null>(null);
 
-  const enter = (userId: string) => {
-    const res = login(userId);
-    if (!res.ok) {
-      setError(res.reason);
-      return;
-    }
-    const u = users.find((x) => x.id === userId)!;
-    const from = (location.state as { from?: string } | null)?.from;
-    navigate(u.role === 'admin' ? '/admin' : from && !from.startsWith('/admin') ? from : '/', { replace: true });
-    toast({ tone: 'success', title: `Welcome, ${u.role === 'admin' ? u.name : u.name.split(' ')[0]}`, body: u.role === 'admin' ? 'Admin workspace (demo).' : 'Your ledger is up to date.' });
+  const from = (location.state as { from?: string } | null)?.from;
+  if (current && !busy) return <Navigate to={current.role === 'admin' ? '/admin' : '/'} replace />;
+
+  const switchMode = (m: Mode) => {
+    setMode(m);
+    setError(null);
   };
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const u = users.find((x) => x.username === username.trim().toLowerCase());
-    if (!u) {
-      setError('No profile with that username on this device.');
+    if (busy) return;
+    // light client-side checks; the server validates everything again
+    if (mode === 'signup' && name.trim().length < 2) return setError({ field: 'name', message: 'Enter your full name.' });
+    if (!username.trim()) return setError({ field: 'username', message: 'Enter your username.' });
+    if (mode === 'signup' && !/^[a-z0-9_.-]{3,24}$/i.test(username.trim()))
+      return setError({ field: 'username', message: '3–24 characters: letters, numbers, . _ -' });
+    if (!password) return setError({ field: 'password', message: 'Enter your password.' });
+    if (mode === 'signup' && password.length < 8) return setError({ field: 'password', message: 'Use at least 8 characters.' });
+
+    setBusy(true);
+    setError(null);
+    const res = mode === 'signin' ? await login(username, password) : await register(name, username, password);
+    if (!res.ok) {
+      setBusy(false);
+      setError({ field: res.field, message: res.reason });
       return;
     }
-    enter(u.id);
+    const u = useFinance.getState().users.find((x) => x.id === useFinance.getState().sessionUserId)!;
+    navigate(u.role === 'admin' ? '/admin' : from && !from.startsWith('/admin') && from !== '/login' ? from : '/', { replace: true });
+    toast({
+      tone: 'success',
+      title: mode === 'signup' ? `Welcome to Cadence, ${u.name.split(' ')[0]}` : `Welcome back, ${u.name.split(' ')[0]}`,
+      body: u.role === 'admin' ? 'Admin workspace.' : mode === 'signup' ? 'Your workspace is ready. Add your first transaction.' : 'Your ledger is up to date.',
+    });
   };
+
+  const err = (f: string) => (error?.field === f ? error.message : null);
+  const general = error && !['name', 'username', 'password'].includes(error.field ?? '') ? error.message : null;
 
   return (
     <div className="grain relative grid min-h-dvh lg:grid-cols-[1.15fr_1fr]">
@@ -193,71 +217,97 @@ export default function LoginPage() {
               ))}
             </div>
           </div>
-          <p className="label-mono">Choose a profile</p>
+          <p className="label-mono">{mode === 'signin' ? 'Sign in' : 'Create an account'}</p>
           <h2 className="mt-2 text-[1.9rem] font-medium leading-tight tracking-[-0.035em]">
-            Open your <span className="serif italic text-accent-fg">workspace</span>
+            {mode === 'signin' ? (
+              <>Open your <span className="serif italic text-accent-fg">workspace</span></>
+            ) : (
+              <>Start your <span className="serif italic text-accent-fg">ledger</span></>
+            )}
           </h2>
 
-          <ul className="mt-7 flex flex-col gap-2">
-            {users.map((u, i) => (
-              <motion.li key={u.id} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45 + i * 0.07, duration: 0.6, ease: EASE.outQuint }}>
+          <form onSubmit={submit} className="mt-7 flex flex-col gap-4" noValidate>
+            <AnimatePresence initial={false}>
+              {mode === 'signup' && (
+                <motion.div key="name" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                  <AuthField id="name" label="Full name" error={err('name')}>
+                    <Input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} aria-invalid={!!err('name')} />
+                  </AuthField>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <AuthField id="username" label="Username" error={err('username')}>
+              <Input
+                id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={24}
+                aria-invalid={!!err('username')}
+              />
+            </AuthField>
+            <AuthField id="password" label="Password" error={err('password')} hint={mode === 'signup' ? 'At least 8 characters.' : undefined}>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={show ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                  maxLength={128}
+                  className="pr-10"
+                  aria-invalid={!!err('password')}
+                />
                 <button
-                  onClick={() => enter(u.id)}
-                  disabled={u.status === 'suspended'}
-                  className={cn(
-                    'group flex w-full items-center gap-3 rounded-[14px] border border-line bg-surface p-3 text-left shadow-sm transition-all duration-300',
-                    'hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md disabled:opacity-50',
-                  )}
+                  type="button"
+                  onClick={() => setShow((v) => !v)}
+                  aria-label={show ? 'Hide password' : 'Show password'}
+                  className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-fg-3 hover:text-fg"
                 >
-                  <span className={cn('grid size-10 place-items-center rounded-[10px] text-sm font-semibold', u.role === 'admin' ? 'bg-info-soft text-info' : 'bg-accent-soft text-accent-fg')}>
-                    {u.role === 'admin' ? <ShieldCheck size={18} /> : u.name.split(' ').map((n) => n[0]).join('')}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{u.name}</span>
-                    <span className="block text-xs text-fg-3">@{u.username}</span>
-                  </span>
-                  {u.status === 'suspended' ? <Badge tone="neg">Suspended</Badge> : <Badge tone={u.role === 'admin' ? 'info' : 'neutral'}>{u.role === 'admin' ? 'Admin' : 'Personal'}</Badge>}
-                  <ArrowRight size={16} className="text-fg-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-fg" />
+                  {show ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
-              </motion.li>
-            ))}
-          </ul>
-
-          <div className="my-6 flex items-center gap-3 text-2xs text-fg-4">
-            <span className="h-px flex-1 bg-line" /> OR BY USERNAME <span className="h-px flex-1 bg-line" />
-          </div>
-          <form onSubmit={submit} className="flex gap-2">
-            <label htmlFor="username" className="sr-only">
-              Username
-            </label>
-            <Input
-              id="username"
-              value={username}
-              onChange={(e) => { setUsername(e.target.value); setError(null); }}
-              placeholder="alex, sarah or admin"
-              autoComplete="username"
-              aria-invalid={!!error}
-              aria-describedby={error ? 'login-err' : undefined}
-            />
-            <button type="submit" className="h-10 shrink-0 rounded-[9px] bg-accent px-4 text-sm font-medium text-accent-ink active:scale-95">
-              Open
+              </div>
+            </AuthField>
+            {general && (
+              <motion.p role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="rounded-[10px] bg-neg-soft px-3 py-2 text-xs text-neg">
+                {general}
+              </motion.p>
+            )}
+            <button
+              type="submit"
+              disabled={busy}
+              className="group mt-1 flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-medium text-accent-ink transition-transform active:scale-[0.98] disabled:opacity-70"
+            >
+              {busy ? <Loader2 size={16} className="animate-spin" /> : null}
+              {mode === 'signin' ? 'Sign in' : 'Create account'}
+              {!busy && <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-1" />}
             </button>
           </form>
-          {error && (
-            <motion.p id="login-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-2 text-xs text-neg">
-              {error}
-            </motion.p>
-          )}
 
-          <div className="mt-8 flex gap-2.5 rounded-[12px] border border-line bg-surface-2/60 p-3.5 text-xs text-fg-3">
-            <Info size={14} className="mt-px shrink-0" />
-            <p>
-              Demo mode. Profiles and data live only in this browser’s storage. There are no passwords and no real authentication, and the admin role is a
-              front-end demonstration, not access control.
-            </p>
-          </div>
+          <p className="mt-6 text-center text-sm text-fg-3">
+            {mode === 'signin' ? 'New to Cadence?' : 'Already have an account?'}{' '}
+            <button type="button" onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')} className="font-medium text-accent-fg underline-offset-4 hover:underline">
+              {mode === 'signin' ? 'Create an account' : 'Sign in'}
+            </button>
+          </p>
         </motion.div>
       </section>
+    </div>
+  );
+}
+
+function AuthField({ id, label, error, hint, children }: { id: string; label: string; error: string | null; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      {children}
+      {error ? (
+        <p role="alert" className="text-xs text-neg">{error}</p>
+      ) : (
+        hint && <p className="text-xs text-fg-4">{hint}</p>
+      )}
     </div>
   );
 }

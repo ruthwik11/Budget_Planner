@@ -11,7 +11,7 @@ export interface CurrencyMeta {
   code: CurrencyCode;
   symbol: string;
   name: string;
-  /** Demo rate: paise of INR per 1 major unit. Fixed so math is deterministic. */
+  /** Reference rate: paise of INR per 1 major unit. Fixed so math is deterministic. */
   inrPaise: number;
 }
 
@@ -58,8 +58,6 @@ export function parseMoney(input: string | number): Minor | null {
 }
 
 /** Minor → plain number of major units, for chart scales only (never for math). */
-export const toMajor = (minor: Minor) => minor / 100;
-
 const fmtCache = new Map<string, Intl.NumberFormat>();
 function nf(locale: string, opts: Intl.NumberFormatOptions) {
   const key = locale + JSON.stringify(opts);

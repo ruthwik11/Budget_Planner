@@ -8,7 +8,7 @@ The legacy app (`legacy/index.html`, `legacy/style.css`, `legacy/script.js`) was
 
 | # | Legacy feature (where) | Status | Where it lives now |
 |---|---|---|---|
-| 1 | Login with role selector + username/password (`login-form`) | Improved | `features/auth/LoginPage.tsx`: pick a profile or type a username. **No passwords are stored.** The legacy app kept plaintext passwords in localStorage, and those keys are purged on load (`services/repository.ts`). The page states clearly that this is demo mode. |
+| 1 | Login with role selector + username/password (`login-form`) | Improved | `features/auth/LoginPage.tsx`: real sign-in and sign-up against the API. Passwords are scrypt-hashed on the server and sessions are httpOnly cookies. The legacy app kept plaintext passwords in localStorage, and those keys are purged on load (`main.tsx`). |
 | 2 | One-click demo login (traveler / admin) | Implemented | Profile cards on the login page |
 | 3 | Show/hide password toggle | Removed (no passwords) | Not applicable: frontend-only demo with no credentials |
 | 4 | Suspended users blocked from login | Implemented | `store/finance.ts → login()`; also force sign-out if suspended mid-session (`app/App.tsx`) |

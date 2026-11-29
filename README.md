@@ -21,9 +21,9 @@
 
 you know how every budget app looks like a spreadsheet had a midlife crisis? yeah. **not this one.**
 
-cadence is a full personal finance app: income, spending, budgets, savings goals, loans, splitting bills with the group chat, tax, and a little crystal ball that tells you what happens if you buy that car. it runs **entirely in your browser**. no backend, no sign-up, no one selling your data. your money tea stays *your* money tea ☕
+cadence is a full personal finance app: income, spending, budgets, savings goals, loans, splitting bills with the group chat, tax, and a little crystal ball that tells you what happens if you buy that car. it has its own tiny backend: real accounts, hashed passwords, your data in a database you run. no one selling your data. your money tea stays *your* money tea ☕
 
-> pick a demo profile (**Alex**, **Sarah**, or **Admin**), hit the button, and you're in. zero passwords. it's a demo, bestie, not a bank vault.
+> make an account, and you start with clean default categories. no fake data, it's *your* ledger from minute one.
 
 ---
 
@@ -46,7 +46,7 @@ cadence is a full personal finance app: income, spending, budgets, savings goals
 | 🎁 **cadence wrapped** | your year, spotify-wrapped style. coin-storm intro, your #1 category, biggest splurge, ride-or-die merchant, money personality, and a share card at the end |
 | 🌊 **money river** | sankey flow from income → you → every category, with particles carrying the actual money. fatter river = more ₹ |
 | 🏙️ **spending skyline** | your top categories over six months as a 3D city you can orbit. hover a tower for the exact number |
-| 🛡️ **admin** | manage demo profiles, audit trail, budget policy. (front-end demo only, not real security, we're being honest here) |
+| 🛡️ **admin** | manage accounts, suspend people, audit trail, default budget policy. enforced server-side, for real this time |
 
 ---
 
@@ -80,7 +80,7 @@ this is the part where we're serious for 5 seconds:
 
 `React 19` · `TypeScript` · `Vite` · `Three.js` · `React Three Fiber` + `Drei` · `postprocessing` · `Tailwind CSS 4` · `Framer Motion` · `GSAP` (+ ScrollTrigger, SplitText) · `Lenis` · `Zustand` · `Recharts` · `React Hook Form` · `Zod` · `Lucide` · `AutoAnimate`
 
-deployed on **Vercel**. data lives in your browser's localStorage.
+backend: `Node` · `Hono` · `Postgres` (Supabase) · `scrypt` · `Zod`. no database set up? it runs on an embedded Postgres (PGlite) until you plug in Supabase.
 
 ---
 
@@ -90,15 +90,20 @@ deployed on **Vercel**. data lives in your browser's localStorage.
 git clone https://github.com/ruthwik11/Budget_Planner.git
 cd Budget_Planner
 npm install
-npm run dev        # → http://localhost:5180
+npm run dev        # → http://localhost:5180 (API on :8787, started together)
 ```
+
+first time? make an account on the sign-in page. want an admin? `npm run admin:create -- admin "Your Name"` (with `npm run dev` stopped).
+
+linking supabase: put its transaction-pooler URI in `.env` as `DATABASE_URL`, restart, done. steps → [`docs/BACKEND.md`](docs/BACKEND.md#connecting-supabase)
 
 other spells:
 
 ```bash
-npm test           # run the money-math tests
+npm test           # money-math + API tests
 npm run typecheck  # make sure typescript is happy
 npm run build      # production build
+NODE_ENV=production npm start   # API + built app in one process
 ```
 
 ---
@@ -111,12 +116,14 @@ src/
   lib/          → the money math (finance, debts, split, tax, simulate) + tests
   components/   → ui pieces, charts, animations, the fancy fx layer
   store/        → app state (zustand)
-  schemas/      → validation (zod)
+  schemas/      → validation (zod), shared with the server
+server/         → the API: hono routes, postgres, auth, tests
 legacy/         → the OG v0 html/css/js version, kept for nostalgia 🥲
 docs/           → the nerdy deep dives
 ```
 
 want the full technical breakdown? → [`docs/TECHNICAL.md`](docs/TECHNICAL.md)
+the API, every endpoint and the security model → [`docs/BACKEND.md`](docs/BACKEND.md)
 motion design research → [`docs/TTM_MOTION_ANALYSIS.md`](docs/TTM_MOTION_ANALYSIS.md)
 everything carried over from v0 → [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md)
 
@@ -124,8 +131,8 @@ everything carried over from v0 → [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARI
 
 ## 🙏 the fine print (read it, it's short)
 
-- it's a **front-end demo**. demo login = no real authentication. don't put your actual bank details in here
-- your data stays in **your** browser. clear your browser data and it's gone, so use **Settings → Export backup** if you care
+- passwords are hashed with scrypt, sessions are httpOnly cookies, and every request is checked server-side. still, it's a personal project, not a bank, so don't store real card numbers
+- your data lives in Postgres: Supabase if `DATABASE_URL` is set, otherwise the local `data/pglite` folder. **Settings → Export backup** works either way
 - tax numbers are **estimates** based on FY 2025-26 rules. check the current year before you file
 
 ---

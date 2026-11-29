@@ -54,7 +54,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
       <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-3 text-center">
         <p className="label-mono">Something broke</p>
         <h1 className="text-2xl font-medium tracking-tight">This view hit an error.</h1>
-        <p className="text-sm text-fg-3">Your data is safe in local storage. Reload the page, or go back to the overview.</p>
+        <p className="text-sm text-fg-3">Your data is safe on the server. Reload the page, or go back to the overview.</p>
         <div className="mt-2 flex gap-2">
           <button className="h-9 rounded-[9px] bg-accent px-4 text-sm font-medium text-accent-ink" onClick={() => location.reload()}>
             Reload
@@ -108,6 +108,33 @@ function BootIntro() {
   const setIntroPlayed = useUI((s) => s.setIntroPlayed);
   return introPlayed ? null : <Preloader onDone={setIntroPlayed} />;
 }
+
+/** Shown while the session is checked, or when the server can't be reached at start. */
+function BootGate({ children }: { children: ReactNode }) {
+  const status = useFinance((s) => s.status);
+  const boot = useFinance((s) => s.boot);
+  if (status === 'booting')
+    return (
+      <div className="grid min-h-dvh place-items-center" aria-busy="true" aria-label="Loading">
+        <div className="skeleton h-2 w-40 rounded-full" />
+      </div>
+    );
+  if (status === 'offline')
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-3 px-6 text-center">
+        <p className="label-mono">Offline</p>
+        <h1 className="text-2xl font-medium tracking-tight">Can’t reach the Cadence server.</h1>
+        <p className="text-sm text-fg-3">Check your connection. If you run Cadence yourself, make sure the API is started (npm run dev).</p>
+        <button className="mt-2 h-9 rounded-full bg-accent px-5 text-sm font-medium text-accent-ink" onClick={() => void boot()}>
+          Try again
+        </button>
+      </div>
+    );
+  return <>{children}</>;
+}
+
+// The session check runs once per page load (StrictMode mounts effects twice in development).
+let booted = false;
 
 // ───────────────────────── guards ─────────────────────────
 
@@ -192,12 +219,19 @@ function AppRoutes() {
 export default function App() {
   useEnvironment();
   const reduced = useReducedMotion();
+  useEffect(() => {
+    if (booted) return;
+    booted = true;
+    void useFinance.getState().boot();
+  }, []);
   return (
     <MotionConfig reducedMotion={reduced ? 'always' : 'never'}>
       <BrowserRouter>
         <SmoothScroll />
         <BootIntro />
-        <AppRoutes />
+        <BootGate>
+          <AppRoutes />
+        </BootGate>
         <Toaster />
       </BrowserRouter>
     </MotionConfig>

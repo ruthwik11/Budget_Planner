@@ -245,7 +245,7 @@ function SidebarContent({ onNavigate, collapsible = false }: { onNavigate?: () =
           {!collapsed && (
             <div className="min-w-0 flex-1 leading-tight">
               <div className="truncate text-[13px] font-medium">{user.name}</div>
-              <div className="truncate font-mono text-[10px] text-[var(--rail-fg-3)]">{user.role === 'admin' ? 'admin · demo' : `@${user.username}`}</div>
+              <div className="truncate font-mono text-[10px] text-[var(--rail-fg-3)]">{user.role === 'admin' ? `admin · @${user.username}` : `@${user.username}`}</div>
             </div>
           )}
           <HoldButton
@@ -557,7 +557,7 @@ function KineticFooter() {
       <div className="mx-auto mt-4 flex max-w-[1480px] items-center justify-between gap-6 px-4 md:px-6 lg:px-8">
         <div className="space-y-1">
           <p className="font-serif text-[22px] italic leading-none">cadence</p>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-4">Local-first · your data never leaves this browser · © {new Date().getFullYear()}</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-4">Synced to your Cadence server · © {new Date().getFullYear()}</p>
         </div>
         <button
           onClick={() => scrollToElement(document.documentElement, 0)}

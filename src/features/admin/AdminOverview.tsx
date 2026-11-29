@@ -8,7 +8,7 @@ import { Donut, MonthBars, RankBars } from '@/components/charts/Charts';
 import { useMoney } from '@/hooks/useMoney';
 import { byCategory, monthlySeries, totals } from '@/lib/finance';
 import { addMonths, endOfMonth, startOfMonth, todayISO } from '@/utils/dates';
-import { DemoNotice, initials, useAllData } from './shared';
+import { initials, useAllData } from './shared';
 
 export default function AdminOverview() {
   const { users, transactions, categories, audit } = useAllData();
@@ -39,8 +39,7 @@ export default function AdminOverview() {
 
   return (
     <>
-      <PageHeader eyebrow="Admin" title="System overview" description="All profiles stored in this browser, at a glance." />
-      <DemoNotice />
+      <PageHeader eyebrow="Admin" title="System overview" description="Every account on this server, at a glance." />
       <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-line bg-line lg:grid-cols-4">
         {[
           { l: 'Profiles', v: users.length, f: (n: number) => String(n), sub: `${users.filter((u) => u.status === 'active').length} active` },

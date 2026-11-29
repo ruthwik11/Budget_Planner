@@ -151,21 +151,6 @@ export type IconName =
   | 'sparkles' | 'target' | 'tag' | 'smartphone' | 'shirt' | 'wrench' | 'book' | 'music'
   | 'users' | 'credit-card' | 'percent' | 'calculator';
 
-export interface Dataset {
-  users: User[];
-  accounts: Account[];
-  categories: Category[];
-  transactions: Transaction[];
-  budgets: Budget[];
-  goals: Goal[];
-  recurring: Recurring[];
-  audit: AuditLog[];
-  policy: BudgetPolicy;
-  debts: Debt[];
-  splitGroups: SplitGroup[];
-  taxProfiles: TaxProfile[];
-}
-
 // ───────────────────────── debts ─────────────────────────
 
 export type DebtKind = 'home' | 'vehicle' | 'education' | 'personal' | 'credit-card' | 'other';

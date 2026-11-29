@@ -16,7 +16,7 @@ import { totals } from '@/lib/finance';
 import { formatDate } from '@/utils/dates';
 import { usePrefs } from '@/store/prefs';
 import type { User } from '@/types';
-import { DemoNotice, initials, useAllData } from './shared';
+import { initials, useAllData } from './shared';
 
 export default function AdminUsers() {
   const { users, transactions } = useAllData();
@@ -29,23 +29,23 @@ export default function AdminUsers() {
   const toast = useUI((s) => s.toast);
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<User | null>(null);
-  const { register, handleSubmit, reset, formState, setError } = useForm<UserFormValues>({ resolver: zodResolver(userForm), defaultValues: { name: '', username: '', role: 'user' } });
+  const { register, handleSubmit, reset, formState, setError } = useForm<UserFormValues>({ resolver: zodResolver(userForm), defaultValues: { name: '', username: '', password: '', role: 'user' } });
 
-  const submit = handleSubmit((v) => {
-    const r = create({ name: v.name, username: v.username, role: v.role });
+  const submit = handleSubmit(async (v) => {
+    const r = await create({ name: v.name, username: v.username, password: v.password, role: v.role });
     if (!r.ok) {
-      setError('username', { message: r.reason });
+      const f = r.field === 'name' || r.field === 'password' ? r.field : 'username';
+      setError(f, { message: r.reason });
       return;
     }
-    toast({ tone: 'success', title: 'Profile created', body: `${v.name} got default categories and the budget policy.` });
+    toast({ tone: 'success', title: 'Account created', body: v.role === 'user' ? `${v.name} got default categories and the budget policy.` : `${v.name} can now sign in as an admin.` });
     reset();
     setOpen(false);
   });
 
   return (
     <>
-      <PageHeader eyebrow="Admin" title="Users" description="Create, suspend and remove profiles." actions={<Button variant="primary" icon={<UserPlus size={15} />} onClick={() => setOpen(true)}>New profile</Button>} />
-      <DemoNotice />
+      <PageHeader eyebrow="Admin" title="Users" description="Create, suspend and remove accounts. Suspending signs the person out everywhere." actions={<Button variant="primary" icon={<UserPlus size={15} />} onClick={() => setOpen(true)}>New account</Button>} />
       <Panel bodyClassName="pt-2">
         <div className="-mx-5 overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
@@ -95,10 +95,11 @@ export default function AdminUsers() {
           </table>
         </div>
       </Panel>
-      <Dialog open={open} onClose={() => setOpen(false)} size="sm" title="New profile" description="No password is stored. Profiles are demo identities in this browser." footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" type="submit" form="user-form">Create</Button></>}>
+      <Dialog open={open} onClose={() => setOpen(false)} size="sm" title="New account" description="Share the starting password with the person; they can change it in Settings." footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" type="submit" form="user-form" disabled={formState.isSubmitting}>Create</Button></>}>
         <form id="user-form" onSubmit={submit} className="flex flex-col gap-4" noValidate>
           <Field label="Full name" error={formState.errors.name?.message}>{(p) => <Input {...p} {...register('name')} data-autofocus />}</Field>
           <Field label="Username" error={formState.errors.username?.message}>{(p) => <Input {...p} {...register('username')} autoComplete="off" />}</Field>
+          <Field label="Starting password" error={formState.errors.password?.message}>{(p) => <Input {...p} {...register('password')} type="password" autoComplete="new-password" />}</Field>
           <Field label="Role">{(p) => <Select {...p} {...register('role')}><option value="user">Personal</option><option value="admin">Admin</option></Select>}</Field>
         </form>
       </Dialog>
@@ -106,8 +107,8 @@ export default function AdminUsers() {
         open={!!deleting}
         onClose={() => setDeleting(null)}
         title={`Delete ${deleting?.name}?`}
-        body="The profile and all of its transactions, accounts, budgets, goals and schedules will be permanently removed from this browser."
-        onConfirm={() => { if (deleting) { remove(deleting.id); toast({ tone: 'warning', title: 'Profile deleted' }); } }}
+        body="The account and all of its transactions, budgets, goals and schedules will be permanently deleted from the server."
+        onConfirm={() => { if (deleting) { remove(deleting.id); toast({ tone: 'warning', title: 'Account deleted' }); } }}
       />
     </>
   );

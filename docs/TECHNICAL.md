@@ -36,15 +36,15 @@ src/
     layout/            AppShell (sidebar, top bar, mobile tab bar + drawer), CommandPalette, PageHeader, Wordmark
     charts/            Cash-flow composed chart, area, bars, custom SVG donut, rank bars, sparkline, tooltip, legend chips
     animations/        GSAP setup; AnimatedNumber, SplitReveal, Reveal, ScrollLitText, Ticker, Parallax,
-                       useRecoil, useMagnetic, burst; CurtainIntro, SmoothScroll (Lenis), PageTransition
+                       useRecoil, useMagnetic, burst; Preloader, SmoothScroll (Lenis), PageTransition
   features/            dashboard · transactions · accounts · income · expenses · budgets · savings ·
                        recurring · analytics · reports · notifications · settings · admin · auth
   lib/finance.ts       Pure calculations (totals, balances, budgets + rollover, goals, recurrence, forecasts, anomalies)
-  store/               finance (domain data + actions), prefs (persisted preferences), ui (toasts, overlays)
-  services/            Repository boundary (localStorage today, swappable for an API)
-  schemas/             Zod schemas for every form, persisted data, backups and CSV rows
-  mock-data/seed.ts    Deterministic demo datasets generated relative to today
+  store/               finance (server-synced cache + optimistic actions), prefs (persisted preferences), ui (toasts, overlays)
+  services/api.ts      Typed HTTP client: the only module that talks to the server
+  schemas/             Zod schemas for every form and CSV row; schemas/api.ts holds the wire schemas shared with the server
   hooks/ utils/ constants/ types/ styles/
+server/                The API (Hono + Postgres/Supabase); see docs/BACKEND.md
 legacy/                The original three files, kept as the functional reference only
 docs/                  TTM motion analysis · feature-parity checklist
 ```
@@ -75,17 +75,16 @@ The motion language comes from a runtime study of ttm.supply. See [`docs/TTM_MOT
 - Every GSAP effect is scoped with `gsap.context()` and reverted on unmount.
 - `prefers-reduced-motion`, or Settings → Reduce motion, disables the curtain, counters, reveals, scrubs, the ticker and Lenis, and content renders in its final state.
 
-## Security notes (frontend scope)
+## Security notes
 
-- No credentials are stored. The legacy app's plaintext-password keys are removed on load.
+Authentication, authorization and validation happen on the server. See [BACKEND.md](BACKEND.md) for the full model. On the client:
+
+- The session cookie is `httpOnly`, so page scripts never see a credential. Nothing sensitive is kept in local storage. On load, the app deletes the browser-only version's stored workspace and the legacy app's plaintext-password keys.
 - All rendering goes through React, with no `dangerouslySetInnerHTML`. Text inputs are trimmed and stripped of control characters by Zod.
-- Imports (CSV and JSON backups) are size-capped at 5 MB, parsed without `eval`, and schema-validated before anything is written. CSV import shows a preview first.
+- Imports (CSV and JSON backups) are size-capped at 5 MB and schema-validated before upload. The server validates them again and applies them all or nothing.
 - CSV exports neutralise spreadsheet formula injection.
 - Downloads use revocable Blob URLs. No user data goes into URLs.
-- Persisted data is re-validated on load. If validation fails, the app starts from a clean workspace instead of crashing.
 
-This is **not** secure authentication. Anyone with access to the browser can read or change the data.
+## Data flow
 
-## Swapping in a backend
-
-`services/repository.ts` defines `DataRepository { load, save, clear }`. The store only goes through that interface, so an HTTP implementation can replace `localRepository` without touching UI code.
+`store/finance.ts` is a cache of the server's data. Actions update the cache immediately (optimistic), then queue the matching API call. Calls run one at a time in order, so dependent writes can't overtake each other. Each response replaces the optimistic record with the server's copy. On a failure the user gets a toast, and the cache reloads from the server once the queue is empty. Returning to the tab after a minute or more refreshes the data, which also posts any newly due recurring items.

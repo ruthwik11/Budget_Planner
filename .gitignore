@@ -5,3 +5,7 @@ dist
 
 .vercel
 .env*
+!.env.example
+
+# local SQLite database
+data/

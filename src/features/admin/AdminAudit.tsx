@@ -12,7 +12,7 @@ import { useUI } from '@/store/ui';
 import { toCSV } from '@/utils/csv';
 import { downloadFile } from '@/utils/download';
 import { todayISO } from '@/utils/dates';
-import { DemoNotice, useAllData } from './shared';
+import { useAllData } from './shared';
 
 export default function AdminAudit() {
   const { audit } = useAllData();
@@ -38,7 +38,6 @@ export default function AdminAudit() {
           </>
         }
       />
-      <DemoNotice />
       <Panel bodyClassName="pt-4">
         <div className="mb-4"><Input leading={<Search size={15} />} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter events" aria-label="Filter events" /></div>
         {list.length === 0 ? <Empty title="No events" /> : (

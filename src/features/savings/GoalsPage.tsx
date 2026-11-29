@@ -22,6 +22,7 @@ import { CATEGORY_PALETTE } from '@/constants/palette';
 import { minorToDecimalString, parseMoney, percent, sumMinor } from '@/utils/money';
 import { formatDate, monthKey, monthLabel, todayISO } from '@/utils/dates';
 import { cn } from '@/utils/cn';
+import { uid } from '@/utils/id';
 import type { Goal, IconName } from '@/types';
 
 // ───────────────────────── goal card ─────────────────────────
@@ -144,7 +145,7 @@ function GoalDialog({ open, onClose, editing }: { open: boolean; onClose: () => 
       toast({ tone: 'success', title: 'Goal updated' });
     } else {
       const init = v.initial ? parseMoney(v.initial) ?? 0 : 0;
-      add({ ...base, contributions: init > 0 ? [{ id: `init_${Date.now()}`, date: todayISO(), amount: fromDisplay(init), note: 'Starting balance' }] : [] });
+      add({ ...base, contributions: init > 0 ? [{ id: uid('ctb'), date: todayISO(), amount: fromDisplay(init), note: 'Starting balance' }] : [] });
       toast({ tone: 'success', title: 'Goal created', body: v.title });
     }
     onClose();
