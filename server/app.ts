@@ -66,7 +66,9 @@ export function createApp(db: Db, cfg: Config, opts: AppOptions = {}) {
   });
   api.use('*', async (c, next) => {
     const m = c.req.method;
-    const hasBody = c.req.raw.body !== null;
+    // HTTP/1.1 framing decides whether there is a body: Transfer-Encoding, or a Content-Length above 0.
+    // Without either there is none (e.g. sign-out), whatever stream object the server adapter creates.
+    const hasBody = c.req.header('transfer-encoding') !== undefined || Number(c.req.header('content-length') ?? 0) > 0;
     if ((m === 'POST' || m === 'PUT' || m === 'PATCH' || m === 'DELETE') && hasBody && !c.req.header('content-type')?.includes('application/json'))
       throw new HttpError(415, 'bad_request', 'Send JSON (Content-Type: application/json).');
     await next();

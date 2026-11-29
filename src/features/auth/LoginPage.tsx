@@ -136,9 +136,9 @@ export default function LoginPage() {
   const general = error && !['name', 'username', 'password'].includes(error.field ?? '') ? error.message : null;
 
   return (
-    <div className="grain relative grid min-h-dvh lg:grid-cols-[1.15fr_1fr]">
-      {/* brand side */}
-      <section className="on-band relative isolate hidden overflow-hidden bg-band lg:block">
+    <div className="grain relative grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[1.15fr_1fr] lg:grid-rows-none">
+      {/* brand side: a hero across the top on phones and tablets, the left half on laptops */}
+      <section className="on-band relative isolate h-[clamp(320px,46svh,460px)] overflow-hidden bg-band lg:h-auto">
         {/* 3D vault (WebGL) with the 2D liquid + orbit ring as the fallback on low-end devices */}
         <Stage
           className="absolute inset-0 -z-10"
@@ -146,7 +146,8 @@ export default function LoginPage() {
           fallback={
             <>
               <LiquidCanvas />
-              <div className="absolute inset-x-10 bottom-[230px] top-20">
+              {/* square on phones so the orbit stays a circle in the short, wide hero */}
+              <div className="absolute bottom-[100px] left-1/2 top-12 aspect-square max-w-[calc(100%-2.5rem)] -translate-x-1/2 lg:inset-x-10 lg:bottom-[230px] lg:top-20 lg:aspect-auto lg:max-w-none lg:translate-x-0">
                 <OrbitRing />
                 <div className="absolute inset-0 grid place-items-center">
                   <div className="flex flex-col items-center text-center">
@@ -171,52 +172,28 @@ export default function LoginPage() {
           </motion.div>
         </Stage>
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,var(--band-deep)_0%,transparent_45%)]" aria-hidden />
-        <div className="absolute left-10 top-8 z-10">
+        <div className="absolute left-5 top-5 z-10 lg:left-10 lg:top-8">
           <Wordmark size={20} />
         </div>
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6, duration: 1 }} className="label-mono absolute right-10 top-9 z-10 hidden xl:block">
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6, duration: 1 }} className="label-mono pointer-events-none absolute right-5 top-6 z-10 lg:right-10 lg:top-9 lg:hidden xl:block">
           tap the coin
         </motion.p>
-        <div className="pointer-events-none absolute bottom-10 left-10 z-10 max-w-md">
-          <KineticTitle delay={0.4} className="text-[clamp(4.2rem,7vw,7rem)]">Money, in rhythm.</KineticTitle>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.8 }} className="mt-5 max-w-sm text-[0.95rem] text-fg-2">
+        <div className="pointer-events-none absolute bottom-6 left-5 right-5 z-10 max-w-md lg:bottom-10 lg:left-10 lg:right-auto">
+          <KineticTitle delay={0.4} className="text-[clamp(2.5rem,11vw,3.6rem)] lg:text-[clamp(4.2rem,7vw,7rem)]">Money, in rhythm.</KineticTitle>
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.8 }} className="mt-5 hidden max-w-sm text-[0.95rem] text-fg-2 lg:block">
             Budgets that breathe with your month. Goals that show their pace. A ledger you can actually read.
           </motion.p>
         </div>
       </section>
 
       {/* access side */}
-      <section className="relative flex items-center justify-center px-5 py-12">
-        <div className="absolute left-5 top-6 lg:hidden">
-          <Wordmark size={19} />
-        </div>
+      <section className="relative flex justify-center px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-8 lg:items-center lg:py-12">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, delay: 0.2, ease: EASE.outQuint }}
           className="w-full max-w-[400px]"
         >
-          {/* compact brand band for tablets/phones, where the orbit panel is hidden */}
-          <div className="relative mb-8 overflow-hidden rounded-[18px] bg-accent p-5 text-accent-ink lg:hidden">
-            <div className="flex items-center gap-3">
-              <motion.div initial={{ rotate: -20, scale: 0.7, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ duration: 1, delay: 0.3, ease: EASE.outQuint }}>
-                <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden>
-                  <rect width="32" height="32" rx="8.5" fill="var(--accent-ink)" />
-                  <path d="M7.5 20.5c2.6 0 3.4-9 6-9s3.4 9 6 9 2.6-5 5-5" fill="none" stroke="var(--accent)" strokeWidth="2.6" strokeLinecap="round" />
-                </svg>
-              </motion.div>
-              <SplitReveal as="p" delay={0.4} className="text-[1.6rem] font-medium leading-none tracking-[-0.04em]">
-                Money, in rhythm.
-              </SplitReveal>
-            </div>
-            <div className="mt-5 flex gap-2" aria-hidden>
-              {ORBIT.slice(0, 7).map((ic, i) => (
-                <motion.span key={ic} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 + i * 0.06, duration: 0.6, ease: EASE.outQuint }} className="grid size-9 place-items-center rounded-[10px] bg-[color-mix(in_oklab,var(--accent-ink)_12%,transparent)]">
-                  <CategoryGlyph icon={ic} color="var(--accent-ink)" size={26} className="!bg-transparent !shadow-none" />
-                </motion.span>
-              ))}
-            </div>
-          </div>
           <p className="label-mono">{mode === 'signin' ? 'Sign in' : 'Create an account'}</p>
           <h2 className="mt-2 text-[1.9rem] font-medium leading-tight tracking-[-0.035em]">
             {mode === 'signin' ? (

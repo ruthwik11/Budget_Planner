@@ -32,7 +32,9 @@ Configuration lives in environment variables; see [`.env.example`](../.env.examp
 
 The connection uses TLS, and prepared statements are off because the transaction pooler doesn't support them. Every table has row-level security turned on with no policies. That shuts Supabase's auto-generated REST API (the `anon` key) out completely. Only this server, connecting as the database owner, can read or write.
 
-**Hosting:** the API is a Node process. Run it anywhere that runs Node, such as Render, Railway, Fly.io or a VPS, with `DATABASE_URL` set. All state lives in Postgres, including rate limits, so you can run several instances. In production the same process serves the built web app, so one service is enough. Set `CADENCE_TRUST_PROXY=true` behind the platform's proxy.
+**Vercel (current production):** `vercel.json` runs `npm run build`, then `scripts/vercel-build.mjs`. That script writes a [Build Output API](https://vercel.com/docs/build-output-api/v3) bundle: the web app as static files, and the API (`server/vercel.ts`) as one Node function in `bom1`, next to the Supabase database. It serves every `/api/*` path. Set `DATABASE_URL` in the project's Production environment variables. `.vercelignore` keeps `.env` and `data/` out of uploads. Deploy with `npx vercel deploy --prod`.
+
+**Other hosts:** the API is a Node process. Run it anywhere that runs Node, such as Render, Railway, Fly.io or a VPS, with `DATABASE_URL` set. All state lives in Postgres, including rate limits, so you can run several instances. In production the same process serves the built web app, so one service is enough. Set `CADENCE_TRUST_PROXY=true` behind the platform's proxy.
 
 ## Layout
 

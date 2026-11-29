@@ -120,8 +120,13 @@ describe('auth', () => {
   });
 
   it('rejects non-JSON bodies and malformed JSON', async () => {
-    const res = await app.request('/api/auth/login', { method: 'POST', headers: { 'content-type': 'text/plain', 'x-requested-with': 'cadence' }, body: 'hi' });
+    const res = await app.request('/api/auth/login', {
+      method: 'POST', headers: { 'content-type': 'text/plain', 'content-length': '2', 'x-requested-with': 'cadence' }, body: 'hi',
+    });
     expect(res.status).toBe(415);
+    // no body at all (no Content-Length, no Transfer-Encoding) needs no Content-Type
+    const bare = await app.request('/api/auth/logout', { method: 'POST', headers: { 'x-requested-with': 'cadence' } });
+    expect(bare.status).toBe(204);
     const bad = await app.request('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'cadence' }, body: '{' });
     expect(bad.status).toBe(400);
   });

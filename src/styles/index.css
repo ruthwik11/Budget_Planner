@@ -191,12 +191,27 @@
     text-rendering: optimizeLegibility;
     font-feature-settings: 'ss01', 'cv11';
     scrollbar-color: var(--line-strong) transparent;
+    /* phones: keep the text size we set, no grey tap flash, no double-tap zoom delay */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    /* `clip` (unlike `hidden`) also stops iOS Safari from panning sideways, and keeps sticky headers working */
+    overflow-x: clip;
   }
   body {
     min-height: 100dvh;
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+  /* iOS zooms the page into any focused field whose text is under 16px; touch screens get 16px fields */
+  @media (pointer: coarse) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
   }
   ::selection {
     background: var(--accent);

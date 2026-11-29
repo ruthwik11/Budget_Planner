@@ -26,7 +26,9 @@ const AXIS = { axisLine: false, tickLine: false, tickMargin: 10 } as const;
 function Heatmap({ rows, months }: { rows: { id: string; name: string; color: string; values: number[] }[]; months: string[] }) {
   const { fmt } = useMoney();
   return (
-    <div className="-mx-1 overflow-x-auto">
+    // `relative` keeps the cells' absolutely positioned sr-only labels inside the scroll box; without it
+    // they escape to the page and widen it on phones
+    <div className="relative -mx-1 overflow-x-auto overscroll-x-contain">
       <table className="w-full min-w-[640px] border-separate border-spacing-[3px] text-xs">
         <thead>
           <tr>

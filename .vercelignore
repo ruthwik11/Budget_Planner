@@ -1,0 +1,11 @@
+# Never upload local secrets, local databases or files unrelated to the build.
+.env
+.env.*
+!.env.example
+data/
+dist/
+.vercel/
+node_modules/
+tools/
+*.pptx
+legacy/
