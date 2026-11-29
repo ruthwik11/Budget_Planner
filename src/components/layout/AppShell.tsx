@@ -292,11 +292,14 @@ function useHideOnScroll() {
   const { pathname } = useLocation();
   useEffect(() => setHidden(false), [pathname]);
   useEffect(() => {
-    let last = scrollY;
+    // Clamp to the real scroll range: iOS's elastic bounce past either end would otherwise read as
+    // a scroll back the other way and pop the header in and out (a visible flicker on phones).
+    const pos = () => Math.min(Math.max(scrollY, 0), Math.max(0, document.documentElement.scrollHeight - innerHeight));
+    let last = pos();
     const on = () => {
-      const y = scrollY;
+      const y = pos();
       const d = y - last;
-      if (Math.abs(d) < 6) return;
+      if (Math.abs(d) < 12) return;
       setHidden(d > 0 && y > 160);
       last = y;
     };

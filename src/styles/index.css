@@ -200,13 +200,24 @@
     overflow-x: clip;
   }
   body {
-    min-height: 100dvh;
+    min-height: 100svh; /* svh: stable while the mobile address bar slides, so the page does not re-layout mid-scroll */
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
     overflow-x: clip;
   }
   /* iOS zooms the page into any focused field whose text is under 16px; touch screens get 16px fields */
   @media (pointer: coarse) {
+    /* Phones flicker when fixed layers must be re-composited on every scroll frame. The full-screen
+       grain (an SVG filter with a blend mode) and frosted-glass blurs behind the sticky header, the
+       bottom bar and stat tiles are the worst offenders, so touch screens skip them. The bars are
+       already near-opaque, so nothing becomes hard to read. */
+    .grain::before {
+      display: none;
+    }
+    [class*='backdrop-blur'] {
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
     input:not([type='checkbox']):not([type='radio']):not([type='range']),
     select,
     textarea {
